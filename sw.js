@@ -1,4 +1,4 @@
-const CACHE = 'onplane-v3';
+const CACHE = 'onplane-v4';
 const FILES = ['./', './index.html', './manifest.json', './logo.png', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
