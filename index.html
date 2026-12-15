@@ -159,50 +159,39 @@ canvas.chart{width:100%;height:170px;display:block;margin-top:6px}
 
   <h3>Swings found</h3>
   <div class="chips" id="swingChips"></div>
-  <div id="noSwings" class="banner warn hidden">No address position found automatically. Scrub to a frame where you're standing still at address, then tap “+ Add swing here”.</div>
+  <div class="row" style="margin-bottom:6px">
+    <button class="small" id="bTapSticks">Tap sticks</button>
+    <button class="small" id="bAdjust">Adjust line</button>
+    <button class="small" id="bTapMarker">Re-tap marker</button>
+    <button class="small" id="bAddSwing">Set address here</button>
+  </div>
+  <div id="noSwings" class="banner warn hidden">No address found automatically. Step to the frame where your club is resting on the marker, then tap “Set address here”.</div>
+  <div id="adjBox" class="card hidden" style="margin-top:8px">
+    <div class="row" style="justify-content:space-between"><span class="muted">Drag the round handle along your shaft, or fine-tune:</span><b id="adjVal" style="font-size:20px;color:var(--lime)">0.0°</b></div>
+    <input type="range" id="adjSlider" step="0.1" aria-label="Fine tune line angle">
+    <div class="row">
+      <button class="small" id="bAutoAngle">Reset to club angle</button>
+      <button class="small" id="bSaveAngle">Save angle to club</button>
+      <button class="small primary" id="bAdjDone">Done</button>
+    </div>
+  </div>
+
+  <div id="cpList" class="card" style="margin-top:8px"></div>
 
   <div class="card" id="swingPanel">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <b id="spTitle">Swing</b>
-      <button class="small" id="bUndo">↶ Undo</button>
-    </div>
-    <div id="spStrip"></div>
-
-    <h3>Address line</h3>
-    <div class="muted" id="spSource"></div>
-    <div class="row" style="margin-top:8px">
-      <button class="small" id="bGoAddr">Go to address</button>
-      <button class="small" id="bAdjust">Adjust line</button>
-    </div>
-    <div id="adjBox" class="hidden" style="margin-top:10px">
-      <div class="row" style="justify-content:space-between"><span class="muted">Drag the round handle along your shaft, or fine-tune:</span><b id="adjVal" style="font-size:20px;color:var(--lime)">0.0°</b></div>
-      <input type="range" id="adjSlider" step="0.1" aria-label="Fine tune line angle">
-      <div class="row">
-        <button class="small" id="bAutoAngle">Reset to auto</button>
-        <button class="small" id="bSaveAngle">Save angle to club</button>
-        <button class="small primary" id="bAdjDone">Done</button>
-      </div>
-    </div>
-
-    <h3>Checkpoints</h3>
-    <p class="muted" style="margin-top:-4px">Step to the frame, choose the checkpoint, then touch the screen. A magnifier helps you place it; lift your finger to set it.</p>
-    <div id="cpList"></div>
+    <b id="spTitle" style="font-size:17px">Swing 1</b>
+    <div id="spResults" style="margin-top:6px"></div>
     <div id="ottBox" style="margin-top:8px"></div>
-
+    <div class="muted" id="spSource" style="margin-top:8px"></div>
     <h3>Notes</h3>
     <textarea id="notes" placeholder="Felt quick from the top"></textarea>
     <div class="row" style="margin-top:10px">
       <label class="muted">Date <input type="date" id="dateIn"></label>
     </div>
-    <div class="row" style="margin-top:10px">
-      <button class="primary" id="bSave" style="flex:1">Save swing</button>
-      <button class="small danger" id="bRemoveSwing">Remove</button>
-    </div>
   </div>
-  <div class="row">
-    <button class="small" id="bAddSwing">+ Add swing here</button>
-    <button class="small" id="bTapMarker">Re-tap marker</button>
-    <button class="small" id="bTapSticks">Tap sticks</button>
+  <div class="row" id="saveRow">
+    <button class="primary" id="bSave" style="flex:1">Save swing</button>
+    <button class="small danger" id="bRemoveSwing">Remove</button>
   </div>
 </section>
 
@@ -271,7 +260,7 @@ canvas.chart{width:100%;height:170px;display:block;margin-top:6px}
 
 <script>
 'use strict';
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 /* ================= Data ================= */
 const CLUBS=[
  {n:'Driver',a:57,len:114},{n:'3 wood',a:58,len:109},{n:'3 hybrid',a:59,len:103},{n:'4 hybrid',a:60,len:101},
@@ -583,13 +572,15 @@ async function scanSwings(){
     if(ok&&rs<0)rs=i;if(!ok&&rs>=0){if(S[i-1].t-S[rs].t>=1.0)runs.push([rs,i-1]);rs=-1}}
   const acc=[];
   for(let ri=0;ri<runs.length;ri++){const [a,b]=runs[ri];
-    busy(true,'Reading shaft angle…',0.85+0.15*ri/Math.max(1,runs.length));
-    const tm=(S[a].t+S[b].t)/2,sh=await shaftAt(tm);
-    if(!sh.ok)continue;
+    busy(true,'Finding your address positions…',0.85+0.15*ri/Math.max(1,runs.length));
+    /* address = last still frame before the takeaway, with the shaft running down to the marker (club grounded) */
+    let addrT=null;
+    for(let j=b;j>=Math.max(a,b-4);j--){const sh=await shaftAt(S[j].t);if(sh.ok){addrT=S[j].t;break}}
+    if(addrT==null)continue;
     const prev=acc[acc.length-1];
     if(prev){let mx=0;for(let i=prev.bi;i<=a;i++)mx=Math.max(mx,mot[i]);
-      if(mx<thrM*3){prev.end=S[b].t;prev.bi=b;continue}}
-    acc.push({start:S[a].t,addrT:tm,end:S[b].t,bi:b,angle:sh.angle,autoAngle:sh.angle,ox:sh.ox,oy:sh.oy,src:'auto'});
+      if(mx<thrM*3){prev.end=S[b].t;prev.bi=b;prev.addrT=addrT;continue}}
+    acc.push({start:S[a].t,addrT,end:S[b].t,bi:b,angle:clubAngle(A.club),ox:A.marker.x,oy:A.marker.y,src:'preset'});
   }
   A.swings=acc.map((s,i)=>newSwing({...s,segEnd:acc[i+1]?acc[i+1].start:dur}));
   busy(false);
@@ -698,9 +689,9 @@ async function commitTap(mode,p){
     A.sticks={l1:{x1:P[0].x,y1:P[0].y,x2:vp.x,y2:vp.y},l2:{x1:P[2].x,y1:P[2].y,x2:vp.x,y2:vp.y},vp,src:'manual'};
     (A.swings||[]).forEach(x=>x.saved=false);renderAll();return}
   if(!s)return;
-  if(mode==='cp-back'||mode==='cp-down'){pushUndo(s);s.cps[mode.slice(3)]={x:p.x,y:p.y,t:vid.currentTime};s.saved=false;A.mode='idle';setHint('');renderAll();return}
+  if(mode==='cp-back'||mode==='cp-down'){const k=mode.slice(3);s.hist=s.hist||{back:[],top:[],down:[]};s.hist[k].push(s.cps[k]);s.cps[k]={x:p.x,y:p.y,t:vid.currentTime};s.saved=false;A.mode='idle';setHint('');renderAll();return}
   if(mode==='cp-top-g'){A.topG=p;A.mode='cp-top-c';setHint('Now touch the clubhead.');draw();return}
-  if(mode==='cp-top-c'){pushUndo(s);s.cps.top={g:A.topG,c:p,t:vid.currentTime,est:!A.sticks};A.topG=null;s.saved=false;A.mode='idle';setHint('');renderAll();return}
+  if(mode==='cp-top-c'){s.hist=s.hist||{back:[],top:[],down:[]};s.hist.top.push(s.cps.top);s.cps.top={g:A.topG,c:p,t:vid.currentTime,est:!A.sticks};A.topG=null;s.saved=false;A.mode='idle';setHint('');renderAll();return}
 }
 function aimLine(p){const s=curSwing();if(!s)return;const dx=s.ox-p.x,dy=s.oy-p.y;if(dx<=0||dy<=0)return;
   s.angle=clamp(Math.round(Math.atan2(dy,dx)*180/Math.PI*10)/10,30,85);s.src='manual';s.saved=false;updAdj();renderPanel();draw()}
@@ -720,8 +711,6 @@ async function tapMarker(p){
 
 /* ================= Undo ================= */
 function pushUndo(s){s.undo.push(JSON.stringify({cps:s.cps,angle:s.angle,src:s.src}));if(s.undo.length>30)s.undo.shift()}
-$('bUndo').onclick=()=>{const s=curSwing();if(!s||!s.undo.length)return;const u=JSON.parse(s.undo.pop());
-  s.cps=u.cps;s.angle=u.angle;s.src=u.src;s.saved=false;A.mode='idle';setHint('');updAdj();renderAll()};
 
 /* ================= Playback ================= */
 function togglePlay(){if(vid.paused)vid.play().catch(()=>{});else vid.pause()}
@@ -737,9 +726,9 @@ $('bPrev').onclick=()=>stepF(-1);$('bNext').onclick=()=>stepF(1);
 document.querySelectorAll('.sp').forEach(b=>b.onclick=()=>{vid.playbackRate=+b.dataset.r;document.querySelectorAll('.sp').forEach(x=>x.classList.toggle('sel',x===b))});
 
 /* ================= Analyse panel ================= */
-const CPS=[['back','Halfway back','Shaft parallel to the ground, going back. Touch the clubhead.'],
-           ['top','Top','Top of the backswing. Touch your hands (grip end), then the clubhead.'],
-           ['down','Halfway down','Shaft parallel to the ground, coming down. Touch the clubhead.']];
+const CPS=[['back','Halfway back','Touch the clubhead when the shaft is parallel to the ground going back.'],
+           ['top','Top','Touch your hands (grip end), then the clubhead, at the top of the backswing.'],
+           ['down','Halfway down','Touch the clubhead when the shaft is parallel to the ground coming down.']];
 function swingVals(s){return {back:s.cps.back?pctOf(s,s.cps.back):null,top:topDeg(s.cps.top),down:s.cps.down?pctOf(s,s.cps.down):null}}
 function renderAll(){renderBanners();renderChips();renderPanel();draw()}
 function renderBanners(){
@@ -751,49 +740,53 @@ function renderBanners(){
       if(Math.abs(ad)>3)b.push(`<div class="banner warn">Phone is aimed about ${Math.abs(ad).toFixed(0)}° off the target line. Next time, turn the phone slightly to the <b>${ad>0?'right':'left'}</b>.</div>`)}
     else b.push(`<div class="banner info">No alignment sticks found. The Top check will be an estimate. Tap “Tap sticks” below to mark them yourself.</div>`)}
   $('setupBanners').innerHTML=b.join('');
-  if($('ccSel'))$('ccSel').onchange=e=>{A.club=e.target.value;$('aClub').textContent=A.club;A.swings.forEach(s=>s.saved=false);renderAll()};
+  if($('ccSel'))$('ccSel').onchange=e=>{A.club=e.target.value;$('aClub').textContent=A.club;A.swings.forEach(s=>{s.saved=false;if(s.src==='preset')s.angle=clubAngle(A.club)});renderAll()};
 }
 function renderChips(){
   const has=A.swings&&A.swings.length;
   $('swingChips').innerHTML=(A.swings||[]).map((s,i)=>`<button class="small ${i===A.cur?'sel':''}" data-i="${i}">Swing ${i+1}${s.saved?' ✓':''}</button>`).join('');
   $('swingChips').querySelectorAll('button').forEach(b=>b.onclick=()=>selectSwing(+b.dataset.i));
   $('noSwings').classList.toggle('hidden',!!has||!A.marker);
-  $('swingPanel').classList.toggle('hidden',!has);
+  ['swingPanel','cpList','saveRow'].forEach(id=>$(id).classList.toggle('hidden',!has));
 }
 function renderPanel(){
   const s=curSwing();if(!s)return;
   const v=swingVals(s);
+  s.hist=s.hist||{back:[],top:[],down:[]};
   $('spTitle').textContent='Swing '+(A.cur+1);
-  $('spStrip').innerHTML=strip(v.back,v.top,v.down);
-  $('spSource').innerHTML=`Line at <b>${s.angle.toFixed(1)}°</b> — `+(s.src==='auto'?'shaft found automatically':s.src==='manual'?'adjusted by you':'club preset used, please check it');
-  $('cpList').innerHTML=CPS.map(([k,n,d])=>{const r=R(k,v[k]);
+  $('cpList').innerHTML=CPS.map(([k,n,d])=>{
     const active=A.mode==='cp-'+k||(k==='top'&&A.mode.startsWith('cp-top'));
-    const est=k==='top'&&s.cps.top&&!A.sticks?' <span class="muted">(estimated — no sticks)</span>':'';
-    return `<div class="cp"><div><div class="name">${n}</div><div class="muted" style="font-size:13px">${d}</div>
-      <div class="res c-${r.cls}">${esc(r.long)}${est}</div></div>
-      <button class="small ${active?'sel':''}" data-k="${k}">${active?'Cancel':s.cps[k]?'Re-mark':'Mark'}</button></div>`}).join('');
-  $('cpList').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    return `<div class="cp"><div><div class="name">${n}</div><div class="muted" style="font-size:13px;line-height:1.35">${d}</div></div>
+      <div class="row" style="flex-wrap:nowrap;gap:6px"><button class="small ${active?'sel':''}" data-k="${k}">${active?'Cancel':s.cps[k]?'Re-mark':'Mark'}</button>
+      <button class="small" data-u="${k}" style="${s.cps[k]||s.hist[k].length?'':'opacity:.4'}">Undo</button></div></div>`}).join('');
+  $('cpList').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.k,active=A.mode==='cp-'+k||(k==='top'&&A.mode.startsWith('cp-top'));
     if(active){A.mode='idle';A.topG=null;setHint('');renderPanel();draw();return}
     vid.pause();A.mode=k==='top'?'cp-top-g':'cp-'+k;
     setHint(k==='top'?'Touch your hands (grip end) first.':'Touch the clubhead.');renderPanel();draw();showStage()});
+  $('cpList').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.u;if(!s.cps[k]&&!s.hist[k].length)return;
+    s.cps[k]=s.hist[k].length?s.hist[k].pop():null;s.saved=false;
+    if(A.mode==='cp-'+k||(k==='top'&&A.mode.startsWith('cp-top'))){A.mode='idle';A.topG=null;setHint('')}
+    renderAll()});
+  $('spResults').innerHTML=CPS.map(([k,n])=>{const r=R(k,v[k]);
+    const est=k==='top'&&s.cps.top&&!A.sticks?' <span class="muted">(estimate — no sticks)</span>':'';
+    return `<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:13px">${n}</div><div class="c-${r.cls}" style="font-weight:600">${esc(r.long)}${est}</div></div>`}).join('');
   const d=v.down,b=v.back,tol=DB.settings.tol;
   let html='';
-  if(d==null)html='<span class="muted">Mark “Halfway down” to check for over the top.</span>';
-  else{html=d>tol?'<span class="flag">OVER THE TOP</span> ':'<span class="c-on"><b>Not over the top</b></span> ';
-    if(b!=null){const diff=d-b;html+=`<div class="muted" style="margin-top:6px">${Math.abs(diff)<=tol?'Same plane going back and coming down.':`Coming down ${Math.abs(diff).toFixed(1)}% ${diff>0?'steeper':'flatter'} than going back.`}</div>`}}
+  if(d!=null){html=d>tol?'<span class="flag">OVER THE TOP</span>':'<span class="c-on"><b>Not over the top</b></span>';
+    if(b!=null){const diff=d-b;html+=`<div style="margin-top:6px">${Math.abs(diff)<=tol?'Same plane going back and coming down.':`Coming down <b class="${diff>0?'c-steep':'c-flat'}">${Math.abs(diff).toFixed(1)}% ${diff>0?'steeper':'flatter'}</b> than going back.`}</div>`}}
   $('ottBox').innerHTML=html;
+  $('spSource').innerHTML=`Line at ${s.angle.toFixed(1)}° — `+(s.src==='manual'?'adjusted by you':`${esc(A.club)} club angle`);
   $('notes').value=s.notes;
   $('bAdjust').classList.toggle('sel',A.mode==='adjust');
   $('adjBox').classList.toggle('hidden',A.mode!=='adjust');
-  $('bUndo').disabled=false;$('bUndo').style.opacity=s.undo.length?1:.45;
   $('bSave').textContent=s.saved?'Saved ✓ (save again to update)':'Save swing';
 }
 function updAdj(){const s=curSwing();if(!s)return;$('adjVal').textContent=s.angle.toFixed(1)+'°';
   const sl=$('adjSlider');if(+sl.min>s.angle||+sl.max<s.angle){sl.min=(s.angle-10).toFixed(1);sl.max=(s.angle+10).toFixed(1)}sl.value=s.angle}
 $('notes').oninput=e=>{const s=curSwing();if(s){s.notes=e.target.value;s.saved=false}};
 $('dateIn').onchange=e=>{A.date=e.target.value||A.date;(A.swings||[]).forEach(s=>s.saved=false)};
-$('bGoAddr').onclick=()=>{const s=curSwing();if(s){vid.pause();vid.currentTime=s.addrT}};
 $('bAdjust').onclick=()=>{const s=curSwing();if(!s)return;
   if(A.mode==='adjust'){A.mode='idle';setHint('')}
   else{A.mode='adjust';vid.pause();vid.currentTime=s.addrT;const sl=$('adjSlider');sl.min=(s.angle-10).toFixed(1);sl.max=(s.angle+10).toFixed(1);updAdj();
@@ -804,19 +797,22 @@ let sliderUndo=false;
 $('adjSlider').oninput=e=>{const s=curSwing();if(!s)return;if(!sliderUndo){pushUndo(s);sliderUndo=true}
   s.angle=Math.round(parseFloat(e.target.value)*10)/10;s.src='manual';s.saved=false;$('adjVal').textContent=s.angle.toFixed(1)+'°';renderPanel();draw()};
 $('adjSlider').onchange=()=>{sliderUndo=false};
-$('bAutoAngle').onclick=()=>{const s=curSwing();if(!s)return;pushUndo(s);s.angle=s.autoAngle??clubAngle(A.club);s.src=s.autoAngle!=null?'auto':'preset';s.saved=false;updAdj();renderPanel();draw()};
+$('bAutoAngle').onclick=()=>{const s=curSwing();if(!s)return;s.angle=clubAngle(A.club);s.src='preset';s.saved=false;updAdj();renderPanel();draw()};
 $('bSaveAngle').onclick=()=>{const s=curSwing();if(!s)return;DB.settings.angles[A.club]=s.angle;save();$('bSaveAngle').textContent='Saved for '+A.club;setTimeout(()=>$('bSaveAngle').textContent='Save angle to club',1500)};
 $('bTapMarker').onclick=async()=>{vid.pause();await seek(vid,A.refT);A.mode='tapMarker';setHint('Touch the marker on the floor. Your swings will be re-scanned.');showStage()};
 $('bTapSticks').onclick=async()=>{vid.pause();await seek(vid,A.refT);A.stkPts=[];A.mode='stk0';setHint('Touch the near end (bottom of the screen) of one stick.');draw();showStage()};
 $('bAddSwing').onclick=async()=>{
-  if(!A.marker){A.mode='tapMarker';setHint('Touch the marker first.');return}
-  vid.pause();const t=vid.currentTime;busy(true,'Reading shaft angle…',0.5);
-  const sh=await shaftAt(t);busy(false);
-  const s=newSwing({start:t,addrT:t,end:t,angle:sh.ok?sh.angle:clubAngle(A.club),autoAngle:sh.ok?sh.angle:null,
-    ox:sh.ok?sh.ox:A.marker.x,oy:sh.ok?sh.oy:A.marker.y,src:sh.ok?'auto':'preset',segEnd:A.dur});
-  A.swings.push(s);A.swings.sort((a,b)=>a.addrT-b.addrT);
+  if(!A.marker){A.mode='tapMarker';setHint('Touch the marker first.');showStage();return}
+  vid.pause();const t=vid.currentTime,cur=curSwing();
+  if(cur&&confirm(`Move Swing ${A.cur+1}'s address to this frame?\n\nOK = move it   ·   Cancel = add a new swing here`)){
+    cur.addrT=t;cur.start=t;cur.end=t;cur.saved=false;
+  }else{
+    const s=newSwing({start:t,addrT:t,end:t,angle:clubAngle(A.club),ox:A.marker.x,oy:A.marker.y,src:'preset',segEnd:A.dur});
+    A.swings.push(s);A.cur=-1;
+  }
+  A.swings.sort((a,b)=>a.addrT-b.addrT);
   A.swings.forEach((x,i)=>x.segEnd=A.swings[i+1]?A.swings[i+1].start:A.dur);
-  await selectSwing(A.swings.indexOf(s));
+  const i=A.swings.findIndex(x=>x.addrT===t);await selectSwing(i<0?0:i);
 };
 $('bRemoveSwing').onclick=()=>{if(!A.swings.length)return;if(!confirm('Remove this swing from the video?'))return;A.swings.splice(A.cur,1);selectSwing(Math.max(0,A.cur-1))};
 $('bSave').onclick=()=>{
