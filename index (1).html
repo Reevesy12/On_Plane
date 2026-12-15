@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142434">
+<title>On Plane</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#142434; --card:#1c2e3f; --card2:#22384b; --line:#2b4053;
+  --lime:#95e56a; --teal:#3fd8a0;
+  --text:#f2f6f9; --muted:#9db0c0;
+  --steep:#ff6b5b; --flat:#5cb8ff; --on:#95e56a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header img{width:32px;height:32px;border-radius:8px}
+header h1{font-size:19px;margin:0;font-weight:600;letter-spacing:.3px}
+header h1 span{color:var(--lime)}
+main{padding:14px 14px 24px;max-width:720px;margin:0 auto}
+section{display:none}
+section.active{display:block}
+h2{font-size:18px;margin:6px 0 12px;font-weight:600}
+h3{font-size:15px;margin:16px 0 8px;font-weight:600;color:var(--muted)}
+p{line-height:1.5;margin:6px 0}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+button,.btn{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;cursor:pointer;min-height:44px}
+button:active{transform:scale(.98)}
+button.primary,.btn.primary{background:var(--lime);color:#10220a;border-color:var(--lime);font-weight:600}
+button.ghost{background:transparent}
+button.sel{border-color:var(--lime);color:var(--lime);background:rgba(149,229,106,.08)}
+button.small,.btn.small{min-height:38px;padding:7px 11px;font-size:14px}
+button.danger{color:var(--steep);border-color:rgba(255,107,91,.4)}
+.big{width:100%;font-size:18px;padding:16px;min-height:56px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+textarea{width:100%;min-height:60px;resize:vertical}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0f1d2b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--muted);padding:12px 4px;font-size:15px;min-height:60px}
+nav button.on{color:var(--lime)}
+.home-logo{display:block;width:140px;height:140px;margin:14px auto 6px;border-radius:30px}
+.center{text-align:center}
+ol.check{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.55}
+#stageWrap{display:flex;justify-content:center;margin:0 -6px}
+#stage{position:relative;background:#000;border-radius:12px;overflow:hidden;touch-action:none}
+#stage video{position:absolute;inset:0;width:100%;height:100%;display:block}
+#overlay{position:absolute;inset:0;width:100%;height:100%}
+#loupe{position:absolute;width:124px;height:124px;border-radius:50%;border:3px solid var(--lime);display:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#hint{position:absolute;left:8px;right:8px;top:8px;background:rgba(10,20,30,.86);border-radius:10px;padding:9px 11px;font-size:15px;display:none;pointer-events:none}
+.controls{display:flex;gap:6px;align-items:center;margin:10px 0 4px;flex-wrap:wrap}
+.controls button{min-width:44px;padding:8px 10px}
+input[type=range]{width:100%;accent-color:var(--lime);margin:6px 0;padding:0;background:transparent;border:0}
+.tlabel{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.chips button{white-space:nowrap}
+.cp{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.cp:last-child{border-bottom:0}
+.cp .name{font-weight:600}
+.cp .res{margin-top:4px;font-size:15px}
+.c-on{color:var(--on)} .c-steep{color:var(--steep)} .c-flat{color:var(--flat)} .c-none{color:var(--muted)}
+.banner{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.45}
+.banner.warn{border-left-color:var(--steep)}
+.banner.info{border-left-color:var(--flat)}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.lt-s{word-break:break-word}
+.lt{border-radius:10px;padding:7px 8px;text-align:center;border:1px solid transparent}
+.lt-k{font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.85}
+.lt-s{font-size:14px;font-weight:700;margin-top:2px;line-height:1.2}
+.lt-v{font-size:12px;opacity:.9;margin-top:1px;font-variant-numeric:tabular-nums}
+.lt-on{background:rgba(149,229,106,.16);color:var(--on);border-color:rgba(149,229,106,.35)}
+.lt-steep{background:rgba(255,107,91,.16);color:var(--steep);border-color:rgba(255,107,91,.35)}
+.lt-flat{background:rgba(92,184,255,.16);color:var(--flat);border-color:rgba(92,184,255,.35)}
+.lt-none{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+.strip.mini .lt{padding:4px 5px}.strip.mini .lt-s{font-size:12px}.strip.mini .lt-k{font-size:10px}
+#busy{position:fixed;inset:0;background:rgba(8,16,24,.82);display:none;align-items:center;justify-content:center;z-index:50}
+#busy .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(320px,86vw);text-align:center}
+.bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:12px}
+.bar div{height:100%;width:0;background:var(--lime);transition:width .15s}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1}
+canvas.chart{width:100%;height:170px;display:block;margin-top:6px}
+.chart-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.prog{font-size:14px;margin-top:4px}
+.sess-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.sw{padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.settings-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.settings-row:last-child{border-bottom:0}
+.settings-row input[type=number]{width:84px;text-align:right}
+.swatch{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);display:inline-block;vertical-align:middle}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.hidden{display:none!important}
+#av{position:fixed;left:-10px;top:-10px;width:2px;height:2px;opacity:0;pointer-events:none}
+.flag{background:var(--steep);color:#2a0b07;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt=""><h1>On <span>Plane</span></h1></header>
+
+<main>
+<!-- HOME / CLUB PICKER -->
+<section id="s-home" class="active">
+  <img class="home-logo" src="logo.png" alt="On Plane">
+  <div class="card">
+    <h2>1. Which club is in the video?</h2>
+    <div class="grid" id="clubGrid"></div>
+  </div>
+  <div class="card">
+    <h2>2. Load the video</h2>
+    <p class="muted" id="pickedClub">Choose a club first.</p>
+    <label class="btn primary big center" id="loadBtn" style="display:block;opacity:.5;pointer-events:none">Choose video from gallery
+      <input type="file" id="fileIn" accept="video/*" hidden>
+    </label>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Filming checklist</h3>
+    <ol class="check">
+      <li>Lay one alignment stick pointing at the target, 20–30cm beyond the marker (on the far side from you).</li>
+      <li>Lay the second stick parallel to it, along your toe line.</li>
+      <li>Put the yellow marker where the ball would be.</li>
+      <li>Phone propped still at about hand height, directly behind your hands, pointing straight down the target line.</li>
+      <li>Slow motion mode, 1× lens, good light.</li>
+      <li>Start recording with nobody in frame, then walk in.</li>
+      <li>Hold still at address for 2–3 seconds, clubhead at the marker, before each swing.</li>
+      <li>One club per video.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ANALYSE -->
+<section id="s-analyse">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <div><b id="aClub">—</b> <span class="muted" id="aFile"></span></div>
+    <button class="small ghost" id="newVideo">New video</button>
+  </div>
+  <div id="setupBanners"></div>
+  <div id="stageWrap"><div id="stage">
+    <video id="vid" playsinline muted preload="auto"></video>
+    <canvas id="overlay"></canvas>
+    <canvas id="loupe"></canvas>
+    <div id="hint"></div>
+  </div></div>
+  <div id="stepBar" class="banner hidden" style="display:flex;justify-content:space-between;align-items:center;gap:10px"></div>
+  <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Scrub video">
+  <div class="controls">
+    <button id="bPrev" aria-label="Previous frame">⏮</button>
+    <button id="bPlay" aria-label="Play">▶</button>
+    <button id="bNext" aria-label="Next frame">⏭</button>
+    <button class="small sp sel" data-r="1">1×</button>
+    <button class="small sp" data-r="0.5">½×</button>
+    <button class="small sp" data-r="0.25">¼×</button>
+    <span class="tlabel" id="tLabel">0.00s</span>
+  </div>
+
+  <h3>Swings found</h3>
+  <div class="chips" id="swingChips"></div>
+  <div class="row" style="margin-bottom:6px">
+    <button class="small" id="bTapSticks">Tap sticks</button>
+    <button class="small" id="bAdjust">Adjust line</button>
+    <button class="small" id="bTapMarker">Re-tap marker</button>
+    <button class="small" id="bAddSwing">Set address here</button>
+  </div>
+  <div id="noSwings" class="banner warn hidden">No address found automatically. Step to the frame where your club is resting on the marker, then tap “Set address here”.</div>
+  <div id="adjBox" class="card hidden" style="margin-top:8px">
+    <div class="row" style="justify-content:space-between"><span class="muted">Drag the round handle along your shaft, or fine-tune:</span><b id="adjVal" style="font-size:20px;color:var(--lime)">0.0°</b></div>
+    <input type="range" id="adjSlider" step="0.1" aria-label="Fine tune line angle">
+    <div class="row">
+      <button class="small" id="bAutoAngle">Reset to club angle</button>
+      <button class="small" id="bSaveAngle">Save angle to club</button>
+      <button class="small primary" id="bAdjDone">Done</button>
+    </div>
+  </div>
+
+  <div id="cpList" class="card" style="margin-top:8px"></div>
+
+  <div class="card" id="swingPanel">
+    <b id="spTitle" style="font-size:17px">Swing 1</b>
+    <div id="spResults" style="margin-top:6px"></div>
+    <div id="ottBox" style="margin-top:8px"></div>
+    <div class="muted" id="spSource" style="margin-top:8px"></div>
+    <h3>Notes</h3>
+    <textarea id="notes" placeholder="Felt quick from the top"></textarea>
+    <div class="row" style="margin-top:10px">
+      <label class="muted">Date <input type="date" id="dateIn"></label>
+    </div>
+  </div>
+  <div class="row" id="saveRow">
+    <button class="primary" id="bSave" style="flex:1">Save swing</button>
+    <button class="small danger" id="bRemoveSwing">Remove</button>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="s-history">
+  <h2>History</h2>
+  <div class="tabs" id="hTabs">
+    <button class="small sel" data-t="club">By club</button>
+    <button class="small" data-t="all">All clubs</button>
+    <button class="small" data-t="sess">Sessions</button>
+  </div>
+  <div class="row" style="margin-bottom:10px" id="hFilters">
+    <select id="hClub"></select>
+    <div class="row" id="hRange">
+      <button class="small" data-d="30">30 days</button>
+      <button class="small" data-d="90">90 days</button>
+      <button class="small sel" data-d="0">All</button>
+    </div>
+  </div>
+  <div id="hBody"></div>
+</section>
+
+<!-- SETTINGS -->
+<section id="s-settings">
+  <h2>Settings</h2>
+  <div class="card">
+    <h3 style="margin-top:0">Readings</h3>
+    <div class="settings-row"><span>On-plane band (% of club length)</span><input type="number" id="setTol" min="1" max="20" step="0.5"></div>
+    <div class="settings-row"><span>Top “on line” band (± degrees)</span><input type="number" id="setTolTop" min="1" max="30" step="0.5"></div>
+    <div class="settings-row"><span>Marker size (cm)</span><input type="number" id="setMk" min="3" max="40" step="0.5"></div>
+    <div class="settings-row"><span>Golfer</span><span class="muted">Right-handed</span></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Marker colour</h3>
+    <div class="settings-row"><span>Current <span class="swatch" id="mkSwatch"></span></span><button class="small" id="mkReset">Reset to yellow</button></div>
+    <p class="muted">The colour only changes when you tap your marker with “Re-tap marker”. If the app can't find your marker with this colour, it also tries standard yellow.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Club line angles (back-up when the shaft isn't found)</h3>
+    <div id="clubAngles"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Data</h3>
+    <div class="row">
+      <button class="small" id="bExport">Export backup</button>
+      <label class="btn small">Import backup<input type="file" id="importIn" accept="application/json,.json" hidden></label>
+      <button class="small danger" id="bWipe">Delete all swings</button>
+    </div>
+    <p class="muted">Everything is stored on this phone only. Export a backup now and then.</p>
+  </div>
+  <div class="center">
+    <button class="hidden" id="bInstall">Install On Plane</button>
+    <p class="muted" id="verLabel"></p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-s="s-home" class="on">Analyse</button>
+  <button data-s="s-history">History</button>
+  <button data-s="s-settings">Settings</button>
+</nav>
+
+<div id="busy"><div class="box"><div id="busyText">Working…</div><div class="bar"><div id="busyBar"></div></div></div></div>
+<video id="av" playsinline muted preload="auto"></video>
+
+<script>
+'use strict';
+const APP_VERSION='2.4';
+/* ================= Data ================= */
+const CLUBS=[
+ {n:'Driver',a:57,len:114},{n:'3 wood',a:58,len:109},{n:'3 hybrid',a:59,len:103},{n:'4 hybrid',a:60,len:101},
+ {n:'4 iron',a:60,len:99},{n:'5 iron',a:61,len:98},{n:'6 iron',a:61,len:96},{n:'7 iron',a:62,len:95},
+ {n:'8 iron',a:63,len:94},{n:'9 iron',a:63,len:93},{n:'PW',a:64,len:91},{n:'GW',a:64,len:90},
+ {n:'SW',a:64,len:89},{n:'LW',a:64,len:88}];
+const YELLOW={h:52,s:0.75,v:0.8};
+const KEY='onplane-v2';
+try{localStorage.removeItem('onplane-v1')}catch(e){}
+let DB=load();
+function load(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  d=d||{};
+  d.settings=Object.assign({tol:5,tolTop:3,markerCm:10,marker:null,lastMarker:null,angles:{}},d.settings||{});
+  if(!d.settings.v22){if(d.settings.tolTop===10)d.settings.tolTop=3;d.settings.v22=true}
+  d.swings=d.swings||[];
+  d.swings.forEach(w=>{if(!w.topV&&w.top!=null){w.topOld=w.top;w.top=null;w.topV=1}});
+  return d;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){alert('Could not save — phone storage may be full.')}}
+const clubByName=n=>CLUBS.find(c=>c.n===n)||CLUBS[7];
+const clubAngle=n=>DB.settings.angles[n]??clubByName(n).a;
+
+/* ================= Helpers ================= */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function busy(on,text,frac){$('busy').style.display=on?'flex':'none';if(text)$('busyText').textContent=text;$('busyBar').style.width=((frac||0)*100)+'%'}
+function hsvOf(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
+  return {h,s:mx?d/mx:0,v:mx/255}}
+function hsvCss(c){const f=(n,k=(n+c.h/60)%6)=>c.v-c.v*c.s*Math.max(Math.min(k,4-k,1),0);return `rgb(${f(5)*255|0},${f(3)*255|0},${f(1)*255|0})`}
+const hueDiff=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
+function fmtDate(iso,short){const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('en-ZA',short?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'})}
+function isoDate(ms){const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ================= Ratings (plain English) ================= */
+function R(kind,val){
+  if(val==null||isNaN(val))return {cls:'none',short:'Not marked',num:'',long:'Not marked'};
+  const top=kind==='top',tol=top?DB.settings.tolTop:DB.settings.tol,a=Math.abs(val),unit=top?'°':'%';
+  const num=a.toFixed(1)+unit,sev=a<=2*tol?'slightly':a<=4*tol?'moderately':'well';
+  if(a<=tol)return {cls:'on',short:top?'On line':'On plane',num,long:(top?'On line':'On plane')+' ('+num+')'};
+  const pos=val>0;
+  if(kind==='back')return pos?{cls:'steep',short:'Above line',num,long:`Above the line going back by ${num} — ${sev} steep`}
+                             :{cls:'flat',short:'Below line',num,long:`Below the line going back by ${num} — ${sev} flat`};
+  if(kind==='down')return pos?{cls:'steep',short:'Over the top',num,long:`Over the top by ${num} — ${sev} steep`}
+                             :{cls:'flat',short:'From inside',num,long:`Under the line by ${num} — ${sev} from the inside`};
+  if(kind==='follow')return pos?{cls:'steep',short:'Above line',num,long:`Above the line on the follow-through by ${num} — ${sev} steep`}
+                             :{cls:'flat',short:'Below line',num,long:`Below the line on the follow-through by ${num} — ${sev} flat`};
+  return pos?{cls:'steep',short:'Across',num,long:`Across the line by ${num}`}:{cls:'flat',short:'Laid off',num,long:`Laid off by ${num}`};
+}
+function strip(o,mini){
+  const blk=(k,r)=>`<div class="lt lt-${r.cls}"><div class="lt-k">${k}</div><div class="lt-s">${esc(r.short)}</div><div class="lt-v">${esc(r.num)||'&nbsp;'}</div></div>`;
+  return `<div class="strip${mini?' mini':''}">${blk('Back',R('back',o.back))}${blk('Top',R('top',o.top))}${blk('Down',R('down',o.down))}${blk('Follow',R('follow',o.follow))}</div>`;
+}
+
+/* ================= Navigation ================= */
+function show(id){
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===id));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id||(id==='s-analyse'&&b.dataset.s==='s-home')));
+  if(id==='s-history')renderHistory();
+  if(id==='s-settings')renderSettings();
+  if(id==='s-analyse')requestAnimationFrame(layoutStage);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.s==='s-home'&&A.url)show('s-analyse');else show(b.dataset.s)});
+
+/* ================= Club picker ================= */
+let pickedClub=null;
+function renderClubGrid(){
+  $('clubGrid').innerHTML=CLUBS.map(c=>`<button data-c="${esc(c.n)}" class="${pickedClub===c.n?'sel':''}">${esc(c.n)}</button>`).join('');
+  $('clubGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{pickedClub=b.dataset.c;renderClubGrid();
+    $('pickedClub').textContent='Club: '+pickedClub+'. Now pick the video for this club.';
+    $('loadBtn').style.opacity=1;$('loadBtn').style.pointerEvents='auto';});
+}
+renderClubGrid();
+$('fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&pickedClub)openVideo(f,pickedClub)};
+$('newVideo').onclick=()=>{closeVideo();show('s-home')};
+
+/* ================= Analysis state & video helpers ================= */
+const vid=$('vid'),av=$('av'),ov=$('overlay'),octx=ov.getContext('2d'),lp=$('loupe'),lctx=lp.getContext('2d');
+let A={};
+function closeVideo(){vid.pause();if(A.url)URL.revokeObjectURL(A.url);vid.removeAttribute('src');av.removeAttribute('src');vid.load();av.load();A={}}
+const clubLenPx=()=>A.marker?A.marker.w*clubByName(A.club).len/DB.settings.markerCm:Math.max(A.vw,A.vh)*0.3;
+const curSwing=()=>A.swings&&A.swings[A.cur];
+const vpEst=()=>({x:A.vw/2,y:A.vh/2});
+const curVP=()=>A.sticks&&A.sticks.vp?A.sticks.vp:vpEst();
+function targetVec(H){ /* direction from the hands towards the target, in screen space */
+  if(A.sticks){if(A.sticks.vp)return {x:A.sticks.vp.x-H.x,y:A.sticks.vp.y-H.y};return {x:A.sticks.dir.x,y:A.sticks.dir.y}}
+  const v=vpEst();return {x:v.x-H.x,y:v.y-H.y}}
+
+function waitEv(el,ev,ms=8000){return new Promise((res,rej)=>{let t;const h=()=>{clearTimeout(t);el.removeEventListener(ev,h);res()};
+  el.addEventListener(ev,h);t=setTimeout(()=>{el.removeEventListener(ev,h);rej(new Error('timeout '+ev))},ms)})}
+function seek(el,t){return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;el.removeEventListener('seeked',fin);res()};
+  el.addEventListener('seeked',fin);setTimeout(fin,2500);el.currentTime=clamp(t,0,Math.max(0,el.duration-0.02))})}
+const gcv=document.createElement('canvas'),gctx=gcv.getContext('2d',{willReadFrequently:true});
+async function grab(t,w){
+  await seek(av,t);
+  const h=Math.round(w*A.vh/A.vw);gcv.width=w;gcv.height=h;
+  gctx.drawImage(av,0,0,w,h);
+  return {img:gctx.getImageData(0,0,w,h),w,h};
+}
+function toGray(img){const d=img.data,n=d.length/4,g=new Uint8Array(n);for(let i=0;i<n;i++)g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;return g}
+function shrink2(g,w,h){const W=w>>1,H=h>>1,o=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(2*y)*w+2*x;o[y*W+x]=(g[i]+g[i+1]+g[i+w]+g[i+w+1])/4}return {g:o,w:W,h:H}}
+
+async function openVideo(file,club){
+  closeVideo();
+  A={file,club,url:URL.createObjectURL(file),swings:[],cur:0,mode:'idle',date:isoDate(file.lastModified||Date.now()),
+     session:file.name+'|'+(file.lastModified||Date.now()),sticks:null,stkPts:[]};
+  $('aClub').textContent=club;$('aFile').textContent=file.name;$('dateIn').value=A.date;
+  show('s-analyse');busy(true,'Opening video…',0.02);
+  try{
+    vid.src=A.url;av.src=A.url;
+    await Promise.all([waitEv(vid,'loadedmetadata',15000),waitEv(av,'loadedmetadata',15000)]);
+    A.vw=av.videoWidth;A.vh=av.videoHeight;A.dur=av.duration;
+    if(!A.vw||!isFinite(A.dur))throw new Error('meta');
+    layoutStage();
+    A.fps=await estimateFps();
+    A.refT=Math.min(1.0,A.dur*0.08);
+    busy(true,'Finding the marker…',0.05);
+    const found=await findMarker();
+    busy(true,'Finding the alignment sticks…',0.08);
+    await findSticks();
+    if(found){await scanSwings()}
+    else{busy(false);await seek(vid,A.refT);A.mode='tapMarker';setHint('Couldn\'t find the marker. Touch the marker on the floor and lift your finger.');}
+  }catch(err){busy(false);alert('This video could not be opened in the browser. Try a different clip.');console.error(err);closeVideo();show('s-home');return}
+  busy(false);renderAll();
+}
+
+async function estimateFps(){
+  if(!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return 30;
+  return new Promise(async res=>{
+    const times=[];let stop=false;
+    const cb=(now,md)=>{times.push(md.mediaTime);if(!stop&&times.length<40)vid.requestVideoFrameCallback(cb)};
+    vid.requestVideoFrameCallback(cb);
+    try{vid.currentTime=0;await vid.play()}catch(e){stop=true;return res(30)}
+    setTimeout(()=>{stop=true;vid.pause();
+      const ds=[];for(let i=1;i<times.length;i++){const d=times[i]-times[i-1];if(d>0.001)ds.push(d)}
+      ds.sort((a,b)=>a-b);const m=ds.length?ds[ds.length>>1]:1/30;
+      res(clamp(Math.round(1/m),10,240))},900);
+  });
+}
+
+/* ================= Marker detection ================= */
+function hsvArrays(img){
+  const d=img.data,n=img.width*img.height,H=new Float32Array(n),S=new Float32Array(n),V=new Float32Array(n);
+  for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),dd=mx-mn;let h=0;
+    if(dd){if(mx===r)h=((g-b)/dd)%6;else if(mx===g)h=(b-r)/dd+2;else h=(r-g)/dd+4;h*=60;if(h<0)h+=360}
+    H[i]=h;S[i]=mx?dd/mx:0;V[i]=mx/255}
+  return {H,S,V,w:img.width,h:img.height};
+}
+function detectMarker(hsv,col,hint){
+  const {H,S,V,w,h}=hsv,n=w*h,y0=Math.floor(h*0.2);
+  /* colour distance to the marker colour; keep only the closest small fraction of the frame (adapts to floor + light) */
+  const D=new Float32Array(n).fill(9),hist=new Uint32Array(301);let tot=0;
+  for(let y=y0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(S[i]<0.15||V[i]<0.12)continue;
+    const dd=hueDiff(H[i],col.h)/20+Math.max(0,0.55-S[i])*1.5+Math.max(0,0.35-V[i])*1.5;D[i]=dd;
+    hist[Math.min(300,Math.floor(dd*100))]++;tot++}
+  let cum=0,pT=3,lim=(n-y0*w)*0.006;for(let b=0;b<=300;b++){cum+=hist[b];if(cum>=lim){pT=(b+1)/100;break}}
+  const T=clamp(pT,0.35,1.0),TOL=T;
+  const core=new Uint8Array(n);
+  for(let i=y0*w;i<n;i++)if(D[i]<=T)core[i]=1;
+  const m=new Uint8Array(n);                       /* dilate 1px: bridges glare gaps */
+  for(let y=y0+1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+    if(core[i]||core[i-1]||core[i+1]||core[i-w]||core[i+w])m[i]=1;
+    else if(V[i]>0.85&&S[i]<0.25&&(core[i-2]||core[i+2]||core[i-2*w]||core[i+2*w]))m[i]=1}
+  const seen=new Uint8Array(n),q=new Int32Array(n);let best=null;
+  for(let i=0;i<n;i++){if(!m[i]||seen[i])continue;
+    let qh=0,qt=0;q[qt++]=i;seen[i]=1;let cnt=0,cc=0,sx=0,sy=0,x0=w,x1=0,yA=h,yB=0,hs=0,hc=0,ss=0,vs=0;
+    while(qh<qt){const p=q[qh++],x=p%w,y=(p/w)|0;cnt++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<yA)yA=y;if(y>yB)yB=y;
+      if(core[p]){cc++;sx+=x;sy+=y;hs+=Math.sin(H[p]*Math.PI/180);hc+=Math.cos(H[p]*Math.PI/180);ss+=S[p];vs+=V[p]}
+      if(x>0&&m[p-1]&&!seen[p-1]){seen[p-1]=1;q[qt++]=p-1}
+      if(x<w-1&&m[p+1]&&!seen[p+1]){seen[p+1]=1;q[qt++]=p+1}
+      if(p-w>=0&&m[p-w]&&!seen[p-w]){seen[p-w]=1;q[qt++]=p-w}
+      if(p+w<n&&m[p+w]&&!seen[p+w]){seen[p+w]=1;q[qt++]=p+w}}
+    if(cc<5||cnt>n*0.04)continue;
+    const bw=x1-x0+1,bh=yB-yA+1;if(bw/bh>8||bh/bw>4)continue;
+    let hh=Math.atan2(hs,hc)*180/Math.PI;if(hh<0)hh+=360;
+    const fill=cc/(bw*bh),close=clamp(1-hueDiff(hh,col.h)/(TOL*20),0,1),cx=sx/cc,cy=sy/cc;
+    let score=Math.pow(cc,0.7)*(0.5+fill)*(0.5+close)*(0.4+0.6*ss/cc)*(cy>h*0.35?1:0.4);
+    if(hint){const dd=Math.hypot(cx/w-hint.x,cy/h-hint.y);if(dd<0.12)score*=2;if(hint.near&&dd>0.08)continue}
+    if(!best||score>best.score)best={cx:cx/w,cy:cy/h,bw:bw/w,bh:bh/h,score,col:{h:hh,s:ss/cc,v:vs/cc}};
+  }
+  return best;
+}
+async function findMarker(){
+  const W=Math.min(720,A.vw),times=[A.refT*0.6,A.refT,Math.min(A.refT*1.4,A.dur*0.15)].filter((t,i,a)=>t>0.05&&a.indexOf(t)===i);
+  const frames=[];for(const t of times){const f=await grab(t,W);frames.push(hsvArrays(f.img))}
+  A.hsvRef=frames[Math.min(1,frames.length-1)];
+  const cols=DB.settings.marker?[DB.settings.marker,YELLOW]:[YELLOW];
+  for(const col of cols){
+    const c=frames.map(fr=>detectMarker(fr,col,DB.settings.lastMarker)).filter(Boolean);
+    if(!c.length)continue;
+    let bestG=null;                                    /* pick the spot most frames agree on */
+    for(const a of c){const g=c.filter(b=>Math.hypot(a.cx-b.cx,a.cy-b.cy)<Math.max(a.bw,0.02)*1.5+0.01);
+      const sc=g.reduce((s,b)=>s+b.score,0);if(!bestG||sc>bestG.sc)bestG={sc,g,a}}
+    if(frames.length>1&&bestG.g.length<2&&col!==cols[cols.length-1])continue;
+    const m=bestG.g.reduce((x,y)=>y.score>x.score?y:x);
+    setMarker(m);return true;
+  }
+  return false;
+}
+function setMarker(m){
+  A.marker={x:m.cx*A.vw,y:m.cy*A.vh,w:m.bw*A.vw,h:m.bh*A.vh};
+  DB.settings.lastMarker={x:m.cx,y:m.cy};save();
+}
+
+/* ================= Alignment sticks & target point ================= */
+function lineIntersect(a,b){
+  const x1=a.x1,y1=a.y1,x2=a.x2,y2=a.y2,x3=b.x1,y3=b.y1,x4=b.x2,y4=b.y2;
+  const den=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(den)<1e-6)return null;
+  const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den;return {x:x1+t*(x2-x1),y:y1+t*(y2-y1)};
+}
+async function findSticks(){
+  A.sticks=null;
+  try{
+    const W=Math.min(360,A.vw),f=await grab(A.refT,W),w=f.w,h=f.h,d=f.img.data,g=toGray(f.img);
+    const k=w/A.vw,mk=A.marker?{x:A.marker.x*k,y:A.marker.y*k,rx:Math.max(3,A.marker.w*k*0.65),ry:Math.max(3,A.marker.h*k*0.8)}:null;
+    const y0=Math.floor(h*0.3),yR=Math.floor(h*0.12),Rr=new Float32Array(w*h);
+    const ws=[1,2,3,5];
+    for(let y=yR;y<h;y++)for(let x=6;x<w-6;x++){const i=y*w+x,c=g[i];let best=0;
+      for(const s of ws){const l=g[i-s],r=g[i+s];let v=0;if(c<l&&c<r)v=Math.min(l,r)-c;else if(c>l&&c>r)v=c-Math.max(l,r);if(v>best)best=v}
+      const R_=d[i*4],G_=d[i*4+1],B_=d[i*4+2];if(R_>70&&R_>G_*1.5&&R_>B_*1.5)best+=25;
+      if(mk&&Math.abs(x-mk.x)<mk.rx&&Math.abs(y-mk.y)<mk.ry)best=0;   /* ignore the marker itself only */
+      Rr[i]=best}
+    const vals=[];for(let y=y0;y<h;y+=2)for(let x=6;x<w-6;x+=2)vals.push(Rr[y*w+x]);vals.sort((a,b)=>a-b);
+    const thr=Math.max(14,vals[Math.floor(vals.length*0.95)]||0);
+    A.rid={R:Rr,w,h,k,thr};
+    const TH=[];for(let a=-70;a<=70;a+=1)TH.push(Math.tan(a*Math.PI/180));
+    const XB0=-w,XBN=Math.ceil(3*w/2),acc=new Float32Array(TH.length*XBN);
+    for(let y=y0;y<h;y++)for(let x=6;x<w-6;x++){const v=Rr[y*w+x];if(v<thr)continue;
+      for(let t=0;t<TH.length;t++){const xb=x+(h-y)*TH[t];const bi=Math.round((xb-XB0)/2);if(bi>=0&&bi<XBN)acc[t*XBN+bi]+=v}}
+    const peak=(skip)=>{let bv=0,bt=-1,bb=-1;for(let t=0;t<TH.length;t++)for(let b=0;b<XBN;b++){const v=acc[t*XBN+b];if(v<=bv)continue;
+        if(skip&&Math.abs(t-skip.t)<=5&&Math.abs(b-skip.b)<=8)continue;bv=v;bt=t;bb=b}return {v:bv,t:bt,b:bb}};
+    const support=(p)=>{const tn=TH[p.t],xb=p.b*2+XB0,rows=[];   /* longest well-covered stretch along the line */
+      for(let y=y0;y<h;y++){const x=Math.round(xb-(h-y)*tn);if(x<6||x>=w-6)continue;
+        if(Math.max(Rr[y*w+x],Rr[y*w+x-1],Rr[y*w+x+1])>=thr)rows.push(y)}
+      let best={n:0,top:h,bot:0},cur=null;
+      for(const y of rows){if(cur&&y-cur.bot<=16){cur.bot=y;cur.n++}else{cur={top:y,bot:y,n:1}}if(cur.n>best.n)best={...cur}}
+      return {frac:best.n/Math.max(1,best.bot-best.top+1),top:best.top,bot:best.bot,line:{x1:xb,y1:h,x2:xb-h*tn,y2:0}}};
+    const p1=peak(null);if(p1.t<0)return;
+    const xAt=(q,y)=>(q.b*2+XB0)-(h-y)*TH[q.t];
+    const s1=support(p1),ok=sp=>sp.frac>=0.4&&(sp.bot-sp.top)>=h*0.05,y1m=(s1.top+s1.bot)/2;
+    let p2=null,s2=null,skipList=[p1];
+    for(let tries=0;tries<15;tries++){                    /* next strongest line that is a genuinely different stick */
+      let bv=0,bt=-1,bb=-1;
+      for(let t=0;t<TH.length;t++)for(let b=0;b<XBN;b++){const v=acc[t*XBN+b];if(v<=bv)continue;
+        if(skipList.some(q=>Math.abs(t-q.t)<=5&&Math.abs(b-q.b)<=8))continue;bv=v;bt=t;bb=b}
+      if(bt<0||bv<p1.v*0.15)break;const c={v:bv,t:bt,b:bb};skipList.push(c);
+      const sc=support(c);if(!ok(sc))continue;
+      const ym=(sc.top+sc.bot)/2;                         /* compare where the sticks actually are, not off-screen */
+      if(Math.abs(xAt(c,ym)-xAt(p1,ym))<w*0.06||Math.abs(xAt(c,y1m)-xAt(p1,y1m))<w*0.06)continue;
+      p2=c;s2=sc;break}
+    if(!p2)return;
+    if(!ok(s1)||!ok(s2))return;
+    const sc=1/k,pt=(sp,y)=>({x:(sp.line.x1+(sp.line.x2-sp.line.x1)*(h-y)/h)*sc,y:y*sc});
+    const st1=makeStick(pt(s1,s1.bot),pt(s1,s1.top)),st2=makeStick(pt(s2,s2.bot),pt(s2,s2.top));
+    const xb=st=>st.start.x+(A.vh-st.start.y)*st.dir.x/(Math.abs(st.dir.y)>1e-6?st.dir.y:1e-6);
+    const toe=xb(st1)<=xb(st2)?st1:st2,target=toe===st1?st2:st1;   /* right-handed: toe line is the stick nearer the golfer (left) */
+    const r=buildSticks(toe,target,'auto');if(!r.error)A.sticks=r;
+  }catch(e){console.warn('sticks',e);A.sticks=null}
+}
+function makeStick(a,b){const [st,en]=a.y>=b.y?[a,b]:[b,a];const dx=en.x-st.x,dy=en.y-st.y,L=Math.hypot(dx,dy)||1;
+  return {start:{x:st.x,y:st.y},end:{x:en.x,y:en.y},dir:{x:dx/L,y:dy/L}}}   /* start = trail end (nearest camera), end = target end */
+const stLine=st=>({x1:st.start.x,y1:st.start.y,x2:st.end.x,y2:st.end.y});
+function buildSticks(toe,target,src){
+  /* parallel sticks converge on screen when filmed from behind, so only check both run up the screen (away from the camera) */
+  if(toe.dir.y>-0.2||target.dir.y>-0.2)return {error:'The sticks should run away from the camera, up the screen. Check you touched two points along each stick.'};
+  const diag=Math.hypot(A.vw,A.vh);let vp=lineIntersect(stLine(toe),stLine(target));
+  if(vp&&Math.hypot(vp.x-A.vw/2,vp.y-A.vh/2)>6*diag)vp=null;          /* near-parallel on screen: use the shared direction instead */
+  if(vp){const ahead=st=>(vp.x-st.start.x)*st.dir.x+(vp.y-st.start.y)*st.dir.y;
+    if(ahead(toe)<=0||ahead(target)<=0)return {error:'The two stick lines meet behind you, not ahead. Try again, touching points further apart along each stick.'}}
+  const dx=toe.dir.x+target.dir.x,dy=toe.dir.y+target.dir.y,L=Math.hypot(dx,dy)||1;
+  return {toe,target,vp,dir:{x:dx/L,y:dy/L},src};
+}
+function snapPt(p){ /* move a tap onto the nearest stick within a small radius */
+  const R=A.rid;if(!R)return p;const cx=p.x*R.k,cy=p.y*R.k,r=Math.max(5,R.w*0.03);let best=0,bx=cx,by=cy;
+  for(let y=Math.max(0,Math.round(cy-r));y<=Math.min(R.h-1,Math.round(cy+r));y++)for(let x=Math.max(0,Math.round(cx-r));x<=Math.min(R.w-1,Math.round(cx+r));x++){
+    if((x-cx)**2+(y-cy)**2>r*r)continue;const v=R.R[y*R.w+x]-Math.hypot(x-cx,y-cy)*0.4;if(v>best){best=v;bx=x;by=y}}
+  return best>=R.thr*0.5?{x:bx/R.k,y:by/R.k}:p;
+}
+function fitStick(a,b){ /* fit a straight line along the stick between two taps */
+  const R=A.rid;if(!R)return makeStick(a,b);
+  const ax=a.x*R.k,ay=a.y*R.k,bx=b.x*R.k,by=b.y*R.k,L=Math.hypot(bx-ax,by-ay);if(L<8)return makeStick(a,b);
+  const ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux,r=Math.max(4,R.w*0.02),pts=[];
+  for(let i=0;i<=30;i++){const t=i/30,px=ax+(bx-ax)*t,py=ay+(by-ay)*t;let best=0,bp=null;
+    for(let o=-r;o<=r;o+=0.5){const x=Math.round(px+nx*o),y=Math.round(py+ny*o);if(x<0||y<0||x>=R.w||y>=R.h)continue;const v=R.R[y*R.w+x];if(v>best){best=v;bp={x,y}}}
+    if(bp&&best>=R.thr*0.5)pts.push(bp)}
+  if(pts.length<8)return makeStick(a,b);
+  const mx=avg(pts.map(q=>q.x)),my=avg(pts.map(q=>q.y));let sxx=0,sxy=0,syy=0;pts.forEach(q=>{sxx+=(q.x-mx)**2;sxy+=(q.x-mx)*(q.y-my);syy+=(q.y-my)**2});
+  const th=0.5*Math.atan2(2*sxy,sxx-syy),dx=Math.cos(th),dy=Math.sin(th);
+  const proj=q=>{const qx=q.x*R.k,qy=q.y*R.k,t=(qx-mx)*dx+(qy-my)*dy;return {x:(mx+dx*t)/R.k,y:(my+dy*t)/R.k}};
+  /* safeguard: if the fitted line wanders away from where you touched (e.g. pulled by floorboards or grout), keep your touches */
+  const off=q=>{const qx=q.x*R.k-mx,qy=q.y*R.k-my;return Math.abs(qx*dy-qy*dx)};
+  const tapAng=Math.atan2(by-ay,bx-ax),fitAng=Math.atan2(dy,dx);let dAng=Math.abs(tapAng-fitAng)%Math.PI;if(dAng>Math.PI/2)dAng=Math.PI-dAng;
+  if(off(a)>r*1.5||off(b)>r*1.5||dAng>4*Math.PI/180)return makeStick(a,b);
+  return makeStick(proj(a),proj(b));
+}
+function alignDeg(){if(!A.sticks||!A.sticks.vp)return null;const f=0.73*Math.max(A.vw,A.vh);return Math.atan((A.sticks.vp.x-A.vw/2)/f)*180/Math.PI}
+function topDeg(tp){
+  if(!tp||!tp.g||!tp.c)return null;const tv=targetVec(tp.g);
+  const vx=tv.x,vy=tv.y,ux=tp.c.x-tp.g.x,uy=tp.c.y-tp.g.y;
+  if(Math.hypot(ux,uy)<2)return 0;
+  /* across = clubhead to the right (screen) of the hands→target line; laid off = to the left */
+  const vl=Math.hypot(vx,vy)||1,dot=(ux*vx+uy*vy)/vl,ox=ux-dot*vx/vl,oy=uy-dot*vy/vl,off=Math.hypot(ox,oy);
+  const sign=Math.abs(ox)>0.5?Math.sign(ox):Math.sign(vx*uy-vy*ux)*(vy>0?-1:1);
+  /* screen angles are exaggerated because the shaft points away from the camera; estimate the real angle from the
+     clubhead's sideways distance off the ideal line compared with the club's full length on screen */
+  /* perspective: points further along the line towards the target point are further away, so scale the offset up */
+  const lam=A.sticks&&!A.sticks.vp?0:clamp(dot/vl,0,0.85);
+  let real=Math.asin(clamp(off/(1-lam)/clubLenPx(),0,1))*180/Math.PI;
+  if(dot<0)real=180-real;
+  return sign*real;
+}
+
+/* ================= Shaft detection ================= */
+function detectShaft(g,W,H,mk,lenPx){
+  const r=Math.max(2,mk.w/2),s0=r*2.2,s1=s0+Math.max(25,lenPx*0.55),NS=48,wd=Math.max(2,Math.round(W/200));
+  const G=(x,y)=>g[clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1)];
+  let best={score:-1};
+  for(let dxi=-3;dxi<=3;dxi++){const ox=mk.x+dxi*r/3,oy=mk.y;
+    for(let a=40;a<=78;a+=0.5){const rad=a*Math.PI/180,dx=-Math.cos(rad),dy=-Math.sin(rad),nx=Math.sin(rad),ny=-Math.cos(rad);
+      let sum=0,cnt=0,val=0;
+      for(let k=0;k<NS;k++){const s=s0+(s1-s0)*k/(NS-1),px=ox+dx*s,py=oy+dy*s;
+        if(px<wd||py<wd||px>=W-wd||py>=H-wd)continue;
+        const c=G(px,py),l=G(px-nx*wd,py-ny*wd),rr=G(px+nx*wd,py+ny*wd);
+        let v=0;if(c<l&&c<rr)v=Math.min(l,rr)-c;else if(c>l&&c>rr)v=c-Math.max(l,rr);
+        sum+=v;cnt++;if(v>4)val++}
+      if(cnt<NS*0.6)continue;
+      const mean=sum/cnt,cons=val/cnt,score=mean*(0.5+cons);
+      if(score>best.score)best={score,mean,cons,angle:a,ox,oy}}}
+  best.ok=best.score>0&&best.mean>=4&&best.cons>=0.45;
+  return best;
+}
+async function shaftAt(t){
+  const W=Math.min(540,A.vw),k=W/A.vw,f=await grab(t,W);
+  const g=toGray(f.img),mk={x:A.marker.x*k,y:A.marker.y*k,w:A.marker.w*k};
+  const s=detectShaft(g,f.w,f.h,mk,clubLenPx()*k);
+  if(s.ox!=null){s.ox/=k;s.oy/=k}
+  return s;
+}
+
+/* ================= Swing scan ================= */
+function newSwing(o){return Object.assign({cps:{back:null,top:null,down:null,follow:null},notes:'',saved:false,undo:[]},o)}
+async function scanSwings(){
+  A.swings=[];A.cur=0;
+  const t0=A.refT,dur=A.dur,step=Math.max(0.15,(dur-t0)/260),S=[];
+  for(let t=t0;t<dur-0.05;t+=step){
+    busy(true,'Finding your swings…',0.1+0.75*(t-t0)/(dur-t0));
+    const f=await grab(t,Math.min(192,A.vw));const sm=shrink2(toGray(f.img),f.w,f.h);S.push({t,g:sm.g})}
+  const n=S.length;if(n<3){busy(false);return}
+  const mot=[0],pres=[0];
+  for(let i=1;i<n;i++){let a=0,b=0;const gi=S[i].g,gp=S[i-1].g,g0=S[0].g;for(let j=0;j<gi.length;j++){if(Math.abs(gi[j]-gp[j])>12)a++;if(Math.abs(gi[j]-g0[j])>15)b++}
+    mot.push(a/gi.length);pres.push(b/gi.length)}
+  const sorted=mot.slice(1).sort((a,b)=>a-b),p20=sorted[Math.floor(sorted.length*0.2)]||0;
+  const thrM=Math.max(0.004,p20*3),thrP=Math.max(0.015,p20*4);
+  const runs=[];let rs=-1;
+  for(let i=1;i<=n;i++){const ok=i<n&&mot[i]<thrM&&pres[i]>thrP;
+    if(ok&&rs<0)rs=i;if(!ok&&rs>=0){if(S[i-1].t-S[rs].t>=1.0)runs.push([rs,i-1]);rs=-1}}
+  const acc=[];
+  for(let ri=0;ri<runs.length;ri++){const [a,b]=runs[ri];
+    busy(true,'Finding your address positions…',0.85+0.15*ri/Math.max(1,runs.length));
+    /* address = last still frame before the takeaway, with the shaft running down to the marker (club grounded) */
+    let addrT=null;
+    for(let j=b;j>=Math.max(a,b-4);j--){const sh=await shaftAt(S[j].t);if(sh.ok){addrT=S[j].t;break}}
+    if(addrT==null)continue;
+    const prev=acc[acc.length-1];
+    if(prev){let mx=0;for(let i=prev.bi;i<=a;i++)mx=Math.max(mx,mot[i]);
+      if(mx<thrM*3){prev.end=S[b].t;prev.bi=b;prev.addrT=addrT;continue}}
+    acc.push({start:S[a].t,addrT,end:S[b].t,bi:b,angle:clubAngle(A.club),ox:A.marker.x,oy:A.marker.y,src:'preset'});
+  }
+  A.swings=acc.map((s,i)=>newSwing({...s,segEnd:acc[i+1]?acc[i+1].start:dur}));
+  busy(false);
+  if(A.swings.length)await selectSwing(0);
+}
+async function selectSwing(i){
+  A.cur=i;A.mode='idle';setHint('');hideLoupe();
+  const s=curSwing();if(!s){renderAll();return}
+  vid.pause();await seek(vid,s.addrT);renderAll();
+}
+
+/* ================= Stage layout & drawing ================= */
+function layoutStage(){
+  if(!A.vw)return;
+  const maxW=Math.min($('stageWrap').clientWidth||window.innerWidth-28,700),maxH=window.innerHeight*0.58;
+  const sc=Math.min(maxW/A.vw,maxH/A.vh),w=Math.round(A.vw*sc),h=Math.round(A.vh*sc);
+  const st=$('stage');st.style.width=w+'px';st.style.height=h+'px';
+  const dpr=window.devicePixelRatio||1;ov.width=w*dpr;ov.height=h*dpr;lp.width=124*dpr;lp.height=124*dpr;draw();
+}
+let lastW=window.innerWidth;
+window.addEventListener('resize',()=>{if(window.innerWidth===lastW)return;lastW=window.innerWidth;layoutStage();if($('s-history').classList.contains('active'))renderHistory()});
+const dirOf=a=>{const r=a*Math.PI/180;return {dx:-Math.cos(r),dy:-Math.sin(r),nx:Math.sin(r),ny:-Math.cos(r)}};
+function handlePt(s){const d=dirOf(s.angle),L=clubLenPx()*0.6;return {x:s.ox+d.dx*L,y:s.oy+d.dy*L}}
+function draw(){
+  octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ov.width,ov.height);
+  if(!A.vw)return;
+  const k=ov.width/A.vw,dpr=window.devicePixelRatio||1;octx.setTransform(k,0,0,k,0,0);
+  const px=v=>v*dpr/k;
+  /* sticks and target point */
+  if(A.sticks&&!A.mode.startsWith('stk')){const st=A.sticks,vp=st.vp;
+    const lab=(t,x,y)=>{octx.font=`bold ${px(12)}px system-ui`;octx.textAlign='center';octx.textBaseline='bottom';octx.lineWidth=px(3);octx.strokeStyle='rgba(0,0,0,.6)';octx.strokeText(t,x,y);octx.fillStyle='#fff';octx.fillText(t,x,y)};
+    [[st.toe,'rgba(255,255,255,.85)','toe line'],[st.target,'rgba(63,216,160,.95)','target line']].forEach(([k,c,t])=>{
+      octx.strokeStyle=c;octx.lineWidth=px(4);octx.setLineDash([]);octx.beginPath();octx.moveTo(k.start.x,k.start.y);octx.lineTo(k.end.x,k.end.y);octx.stroke();
+      if(vp){octx.lineWidth=px(1.5);octx.setLineDash([px(4),px(5)]);octx.beginPath();octx.moveTo(k.end.x,k.end.y);octx.lineTo(vp.x,vp.y);octx.stroke();octx.setLineDash([])}
+      const lx=k.start.x+(k.end.x-k.start.x)*0.25,ly=k.start.y+(k.end.y-k.start.y)*0.25;lab(t,lx,ly-px(6))});
+    if(vp){octx.setLineDash([]);octx.strokeStyle='#ffffff';octx.lineWidth=px(2);
+      octx.beginPath();octx.moveTo(vp.x-px(12),vp.y);octx.lineTo(vp.x+px(12),vp.y);octx.moveTo(vp.x,vp.y-px(12));octx.lineTo(vp.x,vp.y+px(12));octx.stroke();
+      octx.beginPath();octx.arc(vp.x,vp.y,px(7),0,Math.PI*2);octx.stroke();lab('target',vp.x,vp.y-px(14))}}
+  if(A.stkPts&&A.stkPts.length){A.stkPts.forEach((p,i)=>{octx.fillStyle=i<2?'#ffffff':'#3fd8a0';octx.strokeStyle='#0b1622';octx.lineWidth=px(2);octx.beginPath();octx.arc(p.x,p.y,px(7),0,Math.PI*2);octx.fill();octx.stroke()});
+    if(A.stkPts.length>=2){octx.strokeStyle='#ffffff';octx.lineWidth=px(3);octx.beginPath();octx.moveTo(A.stkPts[0].x,A.stkPts[0].y);octx.lineTo(A.stkPts[1].x,A.stkPts[1].y);octx.stroke()}}
+  if(A.marker){octx.strokeStyle='rgba(255,220,60,.9)';octx.lineWidth=px(2);octx.beginPath();
+    octx.ellipse(A.marker.x,A.marker.y,Math.max(A.marker.w*0.75,px(10)),Math.max(A.marker.h*0.9,px(8)),0,0,Math.PI*2);octx.stroke()}
+  const s=curSwing();if(!s)return;
+  const d=dirOf(s.angle),L=clubLenPx(),tw=DB.settings.tol/100*L,a1=-0.25*L,a2=3*L;
+  octx.fillStyle='rgba(149,229,106,.13)';octx.beginPath();
+  octx.moveTo(s.ox+d.dx*a1+d.nx*tw,s.oy+d.dy*a1+d.ny*tw);octx.lineTo(s.ox+d.dx*a2+d.nx*tw,s.oy+d.dy*a2+d.ny*tw);
+  octx.lineTo(s.ox+d.dx*a2-d.nx*tw,s.oy+d.dy*a2-d.ny*tw);octx.lineTo(s.ox+d.dx*a1-d.nx*tw,s.oy+d.dy*a1-d.ny*tw);octx.fill();
+  const adj=A.mode==='adjust';
+  octx.strokeStyle=adj?'#ffffff':'#95e56a';octx.lineWidth=px(adj?2:3);octx.setLineDash([px(12),px(7)]);
+  octx.beginPath();octx.moveTo(s.ox+d.dx*a1,s.oy+d.dy*a1);octx.lineTo(s.ox+d.dx*a2,s.oy+d.dy*a2);octx.stroke();octx.setLineDash([]);
+  if(adj){const hp=handlePt(s);octx.fillStyle='rgba(149,229,106,.35)';octx.strokeStyle='#95e56a';octx.lineWidth=px(3);
+    octx.beginPath();octx.arc(hp.x,hp.y,px(16),0,Math.PI*2);octx.fill();octx.stroke()}
+  const col=c=>cssVar('--'+(c==='none'?'muted':c));
+  const dot=(p,cls,lab)=>{const c=col(cls),r=px(11);
+    octx.lineWidth=px(4.5);octx.strokeStyle='rgba(0,0,0,.55)';octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);octx.stroke();
+    octx.lineWidth=px(2.75);octx.strokeStyle=c;octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);octx.stroke();
+    const tx=p.x+r+px(5),ty=p.y-r-px(3),tw=px(16),th=px(15);
+    octx.fillStyle=c;octx.beginPath();octx.roundRect?octx.roundRect(tx,ty,tw,th,px(4)):octx.rect(tx,ty,tw,th);octx.fill();
+    octx.fillStyle='#0b1622';octx.font=`bold ${px(11)}px system-ui`;octx.textAlign='center';octx.textBaseline='middle';octx.fillText(lab,tx+tw/2,ty+th/2+px(0.5))};
+  if(s.cps.back)dot(s.cps.back,R('back',pctOf(s,s.cps.back)).cls,'B');
+  if(s.cps.down)dot(s.cps.down,R('down',pctOf(s,s.cps.down)).cls,'D');
+  if(s.cps.follow)dot(s.cps.follow,R('follow',pctOf(s,s.cps.follow)).cls,'F');
+  const tp=s.cps.top,tg=A.mode==='cp-top-c'?A.topG:(tp&&tp.g);
+  if(tg){const tv=targetVec(tg),tl=Math.hypot(tv.x,tv.y)||1,far=A.sticks&&!A.sticks.vp?clubLenPx()*1.3:tl;
+    const ex=tg.x+tv.x/tl*far,ey=tg.y+tv.y/tl*far;
+    octx.strokeStyle='rgba(255,255,255,.95)';octx.lineWidth=px(2.5);octx.setLineDash([px(4),px(5)]);
+    octx.beginPath();octx.moveTo(tg.x,tg.y);octx.lineTo(ex,ey);octx.stroke();octx.setLineDash([]);
+    octx.font=`bold ${px(12)}px system-ui`;octx.textAlign='right';octx.textBaseline='bottom';
+    octx.lineWidth=px(3);octx.strokeStyle='rgba(0,0,0,.6)';octx.strokeText('ideal',tg.x-px(8),tg.y-px(8));octx.fillStyle='#fff';octx.fillText('ideal',tg.x-px(8),tg.y-px(8));
+    octx.lineWidth=px(4.5);octx.strokeStyle='rgba(0,0,0,.55)';octx.beginPath();octx.arc(tg.x,tg.y,px(9),0,Math.PI*2);octx.stroke();
+    octx.lineWidth=px(2.75);octx.strokeStyle='#fff';octx.beginPath();octx.arc(tg.x,tg.y,px(9),0,Math.PI*2);octx.stroke()}
+  if(tp&&tp.c){const cls=R('top',topDeg(tp)).cls;octx.strokeStyle=col(cls);octx.lineWidth=px(3);
+    octx.beginPath();octx.moveTo(tp.g.x,tp.g.y);octx.lineTo(tp.c.x,tp.c.y);octx.stroke();dot(tp.c,cls,'T')}
+}
+function pctOf(s,p){const d=dirOf(s.angle);return ((p.x-s.ox)*d.nx+(p.y-s.oy)*d.ny)/clubLenPx()*100}
+function setHint(t){$('hint').textContent=t;$('hint').style.display=t?'block':'none';
+  const sb=$('stepBar');sb.classList.toggle('hidden',!t);
+  if(t){sb.innerHTML=`<b style="font-size:15px">${esc(t)}</b><button class="small" id="stepCancel">Cancel</button>`;
+    $('stepCancel').onclick=()=>{A.mode='idle';A.stkPts=[];A.topG=null;setHint('');renderAll()}}}
+function showStage(){$('stage').scrollIntoView({behavior:'smooth',block:'center'})}
+
+/* ================= Magnifier ================= */
+function hideLoupe(){lp.style.display='none'}
+function drawClip(src,sw0,sh0,sx,sy,sw,sh,D){ /* draw region of src into loupe, clipping to source bounds */
+  const x0=Math.max(0,sx),y0=Math.max(0,sy),x1=Math.min(sw0,sx+sw),y1=Math.min(sh0,sy+sh);if(x1<=x0||y1<=y0)return;
+  lctx.drawImage(src,x0,y0,x1-x0,y1-y0,(x0-sx)/sw*D,(y0-sy)/sh*D,(x1-x0)/sw*D,(y1-y0)/sh*D)}
+function showLoupe(p){
+  const st=$('stage'),W=st.clientWidth,H=st.clientHeight,cs=W/A.vw,cx=p.x*cs,cy=p.y*cs,LS=124,Z=3;
+  let lx=cx-LS/2,ly=cy-LS-34;if(ly<4)ly=cy+34;lx=clamp(lx,2,W-LS-2);ly=clamp(ly,2,H-LS-2);
+  lp.style.left=lx+'px';lp.style.top=ly+'px';lp.style.display='block';
+  const D=lp.width,span=LS/(Z*cs),sx=p.x-span/2,sy=p.y-span/2;
+  lctx.setTransform(1,0,0,1,0,0);lctx.fillStyle='#000';lctx.fillRect(0,0,D,D);
+  drawClip(vid,A.vw,A.vh,sx,sy,span,span,D);
+  const k=ov.width/A.vw;drawClip(ov,ov.width,ov.height,sx*k,sy*k,span*k,span*k,D);
+  lctx.strokeStyle='#ffffff';lctx.lineWidth=D/124*1.5;lctx.beginPath();
+  lctx.moveTo(D/2-D*0.12,D/2);lctx.lineTo(D/2-D*0.03,D/2);lctx.moveTo(D/2+D*0.03,D/2);lctx.lineTo(D/2+D*0.12,D/2);
+  lctx.moveTo(D/2,D/2-D*0.12);lctx.lineTo(D/2,D/2-D*0.03);lctx.moveTo(D/2,D/2+D*0.03);lctx.lineTo(D/2,D/2+D*0.12);lctx.stroke();
+}
+
+/* ================= Pointer on stage ================= */
+function toVid(e){const r=ov.getBoundingClientRect();return {x:clamp((e.clientX-r.left)/r.width*A.vw,0,A.vw),y:clamp((e.clientY-r.top)/r.height*A.vh,0,A.vh)}}
+const TAP_MODES=['tapMarker','stk0','stk1','stk2','stk3','cp-back','cp-down','cp-follow','cp-top-g','cp-top-c'];
+let ptr=null;
+ov.addEventListener('pointerdown',e=>{
+  if(!A.vw)return;const p=toVid(e);
+  if(TAP_MODES.includes(A.mode)){ptr={mode:A.mode,p};ov.setPointerCapture(e.pointerId);showLoupe(p);return}
+  if(A.mode==='adjust'){const s=curSwing();if(!s)return;pushUndo(s);ptr={mode:'adjust',p};ov.setPointerCapture(e.pointerId);aimLine(p);showLoupe(p);return}
+  togglePlay();
+});
+ov.addEventListener('pointermove',e=>{if(!ptr)return;const p=toVid(e);ptr.p=p;if(ptr.mode==='adjust')aimLine(p);showLoupe(p)});
+ov.addEventListener('pointerup',()=>{if(!ptr)return;const t=ptr;ptr=null;hideLoupe();if(t.mode!=='adjust')commitTap(t.mode,t.p)});
+ov.addEventListener('pointercancel',()=>{ptr=null;hideLoupe()});
+async function commitTap(mode,p){
+  const s=curSwing();
+  if(mode==='tapMarker'){A.mode='idle';setHint('');await tapMarker(p);return}
+  if(mode.startsWith('stk')){const i=+mode[3];A.stkPts[i]=snapPt(p);
+    if(i<3){A.mode='stk'+(i+1);setHint(STK_STEPS[i+1]);draw();return}
+    const P=A.stkPts,r=buildSticks(fitStick(P[0],P[1]),fitStick(P[2],P[3]),'manual');
+    A.stkPts=[];A.mode='idle';setHint('');
+    if(r.error){A.stickMsg=r.error;renderAll();return}
+    A.sticks=r;A.stickMsg='';(A.swings||[]).forEach(x=>x.saved=false);renderAll();return}
+  if(!s)return;
+  if(mode==='cp-back'||mode==='cp-down'||mode==='cp-follow'){const k=mode.slice(3);s.hist=s.hist||{};['back','top','down','follow'].forEach(k=>s.hist[k]=s.hist[k]||[]);s.hist[k].push(s.cps[k]);s.cps[k]={x:p.x,y:p.y,t:vid.currentTime};s.saved=false;A.mode='idle';setHint('');renderAll();return}
+  if(mode==='cp-top-g'){A.topG=p;A.mode='cp-top-c';setHint('Now touch the clubhead.');draw();return}
+  if(mode==='cp-top-c'){s.hist=s.hist||{};['back','top','down','follow'].forEach(k=>s.hist[k]=s.hist[k]||[]);s.hist.top.push(s.cps.top);s.cps.top={g:A.topG,c:p,t:vid.currentTime,est:!A.sticks};A.topG=null;s.saved=false;A.mode='idle';setHint('');renderAll();return}
+}
+function aimLine(p){const s=curSwing();if(!s)return;const dx=s.ox-p.x,dy=s.oy-p.y;if(dx<=0||dy<=0)return;
+  s.angle=clamp(Math.round(Math.atan2(dy,dx)*180/Math.PI*10)/10,30,85);s.src='manual';s.saved=false;updAdj();renderPanel();draw()}
+async function tapMarker(p){
+  busy(true,'Learning your marker…',0.3);
+  const W=Math.min(720,A.vw),k=W/A.vw,f=await grab(A.refT,W),hsv=hsvArrays(f.img);
+  const x=Math.round(p.x*k),y=Math.round(p.y*k);let hs=0,hc=0,ss=0,vs=0,c=0;
+  for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const xx=clamp(x+i,0,f.w-1),yy=clamp(y+j,0,f.h-1),o=yy*f.w+xx;
+    hs+=Math.sin(hsv.H[o]*Math.PI/180);hc+=Math.cos(hsv.H[o]*Math.PI/180);ss+=hsv.S[o];vs+=hsv.V[o];c++}
+  let h=Math.atan2(hs,hc)*180/Math.PI;if(h<0)h+=360;const col={h,s:ss/c,v:vs/c};
+  const m=detectMarker(hsv,col,{x:x/f.w,y:y/f.h,near:true});
+  if(m){setMarker(m);if(m.col.s>=0.3&&m.col.v>=0.25){DB.settings.marker=m.col;save()}}
+  else{A.marker={x:p.x,y:p.y,w:A.vw*0.04,h:A.vw*0.02};DB.settings.lastMarker={x:p.x/A.vw,y:p.y/A.vh};save()}
+  if(!A.sticks)await findSticks();
+  await scanSwings();busy(false);renderAll();
+}
+
+/* ================= Undo ================= */
+function pushUndo(s){s.undo.push(JSON.stringify({cps:s.cps,angle:s.angle,src:s.src}));if(s.undo.length>30)s.undo.shift()}
+
+/* ================= Playback ================= */
+function togglePlay(){if(vid.paused)vid.play().catch(()=>{});else vid.pause()}
+$('bPlay').onclick=togglePlay;
+vid.addEventListener('play',()=>{$('bPlay').textContent='⏸';tick()});
+vid.addEventListener('pause',()=>{$('bPlay').textContent='▶';updTime()});
+vid.addEventListener('seeked',updTime);
+function tick(){updTime();if(!vid.paused)requestAnimationFrame(tick)}
+function updTime(){if(!A.dur)return;$('scrub').value=Math.round(vid.currentTime/A.dur*1000);$('tLabel').textContent=vid.currentTime.toFixed(2)+'s'}
+$('scrub').oninput=e=>{vid.pause();vid.currentTime=e.target.value/1000*A.dur};
+const stepF=d=>{vid.pause();vid.currentTime=clamp(vid.currentTime+d/(A.fps||30),0,A.dur)};
+$('bPrev').onclick=()=>stepF(-1);$('bNext').onclick=()=>stepF(1);
+document.querySelectorAll('.sp').forEach(b=>b.onclick=()=>{vid.playbackRate=+b.dataset.r;document.querySelectorAll('.sp').forEach(x=>x.classList.toggle('sel',x===b))});
+
+/* ================= Analyse panel ================= */
+const CPS=[['back','Halfway back','Touch the clubhead when the shaft is parallel to the ground going back.'],
+           ['top','Top','Touch your hands (grip end), then the clubhead, at the top of the backswing.'],
+           ['down','Halfway down','Touch the clubhead when the shaft is parallel to the ground coming down.'],
+           ['follow','Halfway follow-through','Touch the clubhead when the shaft is parallel to the ground on the follow-through.']];
+function swingVals(s){const c=s.cps,P=k=>c[k]?pctOf(s,c[k]):null;return {back:P('back'),top:topDeg(c.top),down:P('down'),follow:P('follow')}}
+function renderAll(){renderBanners();renderChips();renderPanel();draw()}
+function renderBanners(){
+  const b=[];
+  if(A.swings&&A.swings.length)b.push(`<div class="banner">This should be your <b>${esc(A.club)}</b> at address. Wrong club? <select id="ccSel">${CLUBS.map(c=>`<option ${c.n===A.club?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>`);
+  if(A.vw&&A.marker){
+    if(A.stickMsg)b.push(`<div class="banner warn">${esc(A.stickMsg)} <button class="small" id="stkRetry" style="margin-left:6px">Try again</button></div>`);
+    if(A.sticks){const ad=alignDeg();
+      b.push(`<div class="banner">Sticks ${A.sticks.src==='auto'?'found':'set'} ✓ — toe line and target line marked${A.sticks.vp?', target point shown with a crosshair':''}. Wrong? Use “Tap sticks”.</div>`);
+      if(ad!=null&&Math.abs(ad)>3)b.push(`<div class="banner warn">Phone is aimed about ${Math.abs(ad).toFixed(0)}° off the target line. Next time, turn the phone slightly to the <b>${ad>0?'right':'left'}</b>.</div>`)}
+    else b.push(`<div class="banner info">No alignment sticks found. The Top check will be an estimate. Tap “Tap sticks” below to mark them yourself.</div>`)}
+  $('setupBanners').innerHTML=b.join('');
+  if($('stkRetry'))$('stkRetry').onclick=()=>$('bTapSticks').onclick();
+  if($('ccSel'))$('ccSel').onchange=e=>{A.club=e.target.value;$('aClub').textContent=A.club;A.swings.forEach(s=>{s.saved=false;if(s.src==='preset')s.angle=clubAngle(A.club)});renderAll()};
+}
+function renderChips(){
+  const has=A.swings&&A.swings.length;
+  $('swingChips').innerHTML=(A.swings||[]).map((s,i)=>`<button class="small ${i===A.cur?'sel':''}" data-i="${i}">Swing ${i+1}${s.saved?' ✓':''}</button>`).join('');
+  $('swingChips').querySelectorAll('button').forEach(b=>b.onclick=()=>selectSwing(+b.dataset.i));
+  $('noSwings').classList.toggle('hidden',!!has||!A.marker);
+  ['swingPanel','cpList','saveRow'].forEach(id=>$(id).classList.toggle('hidden',!has));
+}
+function renderPanel(){
+  const s=curSwing();if(!s)return;
+  const v=swingVals(s);
+  s.hist=s.hist||{};['back','top','down','follow'].forEach(k=>s.hist[k]=s.hist[k]||[]);
+  $('spTitle').textContent='Swing '+(A.cur+1);
+  $('cpList').innerHTML=CPS.map(([k,n,d])=>{
+    const active=A.mode==='cp-'+k||(k==='top'&&A.mode.startsWith('cp-top'));
+    return `<div class="cp"><div><div class="name">${n}</div><div class="muted" style="font-size:13px;line-height:1.35">${d}</div></div>
+      <div class="row" style="flex-wrap:nowrap;gap:6px"><button class="small ${active?'sel':''}" data-k="${k}">${active?'Cancel':s.cps[k]?'Re-mark':'Mark'}</button>
+      <button class="small" data-u="${k}" style="${s.cps[k]||s.hist[k].length?'':'opacity:.4'}">Undo</button></div></div>`}).join('');
+  $('cpList').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k,active=A.mode==='cp-'+k||(k==='top'&&A.mode.startsWith('cp-top'));
+    if(active){A.mode='idle';A.topG=null;setHint('');renderPanel();draw();return}
+    vid.pause();A.mode=k==='top'?'cp-top-g':'cp-'+k;
+    setHint(k==='top'?'Touch your hands (grip end) first.':'Touch the clubhead.');renderPanel();draw();showStage()});
+  $('cpList').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.u;if(!s.cps[k]&&!s.hist[k].length)return;
+    s.cps[k]=s.hist[k].length?s.hist[k].pop():null;s.saved=false;
+    if(A.mode==='cp-'+k||(k==='top'&&A.mode.startsWith('cp-top'))){A.mode='idle';A.topG=null;setHint('')}
+    renderAll()});
+  $('spResults').innerHTML=CPS.map(([k,n])=>{const r=R(k,v[k]);
+    const est=k==='top'&&s.cps.top&&!A.sticks?' <span class="muted">(estimate — no sticks)</span>':'';
+    return `<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:13px">${n}</div><div class="c-${r.cls}" style="font-weight:600">${esc(r.long)}${est}</div></div>`}).join('');
+  const d=v.down,b=v.back,tol=DB.settings.tol;
+  let html='';
+  if(d!=null){html=d>tol?'<span class="flag">OVER THE TOP</span>':'<span class="c-on"><b>Not over the top</b></span>';
+    if(b!=null){const diff=d-b;html+=`<div style="margin-top:6px">${Math.abs(diff)<=tol?'Same plane going back and coming down.':`Coming down <b class="${diff>0?'c-steep':'c-flat'}">${Math.abs(diff).toFixed(1)}% ${diff>0?'steeper':'flatter'}</b> than going back.`}</div>`}}
+  $('ottBox').innerHTML=html;
+  $('spSource').innerHTML=`Line at ${s.angle.toFixed(1)}° — `+(s.src==='manual'?'adjusted by you':`${esc(A.club)} club angle`);
+  $('notes').value=s.notes;
+  $('bAdjust').classList.toggle('sel',A.mode==='adjust');
+  $('adjBox').classList.toggle('hidden',A.mode!=='adjust');
+  $('bSave').textContent=s.saved?'Saved ✓ (save again to update)':'Save swing';
+}
+function updAdj(){const s=curSwing();if(!s)return;$('adjVal').textContent=s.angle.toFixed(1)+'°';
+  const sl=$('adjSlider');if(+sl.min>s.angle||+sl.max<s.angle){sl.min=(s.angle-10).toFixed(1);sl.max=(s.angle+10).toFixed(1)}sl.value=s.angle}
+$('notes').oninput=e=>{const s=curSwing();if(s){s.notes=e.target.value;s.saved=false}};
+$('dateIn').onchange=e=>{A.date=e.target.value||A.date;(A.swings||[]).forEach(s=>s.saved=false)};
+$('bAdjust').onclick=()=>{const s=curSwing();if(!s)return;
+  if(A.mode==='adjust'){A.mode='idle';setHint('')}
+  else{A.mode='adjust';vid.pause();vid.currentTime=s.addrT;const sl=$('adjSlider');sl.min=(s.angle-10).toFixed(1);sl.max=(s.angle+10).toFixed(1);updAdj();
+    setHint('Drag the round handle so the line runs straight up your shaft.');showStage()}
+  renderPanel();draw()};
+$('bAdjDone').onclick=()=>{A.mode='idle';setHint('');renderPanel();draw()};
+let sliderUndo=false;
+$('adjSlider').oninput=e=>{const s=curSwing();if(!s)return;if(!sliderUndo){pushUndo(s);sliderUndo=true}
+  s.angle=Math.round(parseFloat(e.target.value)*10)/10;s.src='manual';s.saved=false;$('adjVal').textContent=s.angle.toFixed(1)+'°';renderPanel();draw()};
+$('adjSlider').onchange=()=>{sliderUndo=false};
+$('bAutoAngle').onclick=()=>{const s=curSwing();if(!s)return;s.angle=clubAngle(A.club);s.src='preset';s.saved=false;updAdj();renderPanel();draw()};
+$('bSaveAngle').onclick=()=>{const s=curSwing();if(!s)return;DB.settings.angles[A.club]=s.angle;save();$('bSaveAngle').textContent='Saved for '+A.club;setTimeout(()=>$('bSaveAngle').textContent='Save angle to club',1500)};
+$('bTapMarker').onclick=async()=>{vid.pause();await seek(vid,A.refT);A.mode='tapMarker';setHint('Touch the marker on the floor. Your swings will be re-scanned.');showStage()};
+const STK_STEPS=['Step 1 of 4: toe-line stick — touch one end','Step 2 of 4: toe-line stick — touch the other end',
+  'Step 3 of 4: target-line stick — touch one end','Step 4 of 4: target-line stick — touch the other end'];
+$('bTapSticks').onclick=async()=>{vid.pause();await seek(vid,A.refT);if(!A.rid)await findSticksRidgeOnly();A.stkPts=[];A.stickMsg='';A.mode='stk0';setHint(STK_STEPS[0]);draw();showStage()};
+async function findSticksRidgeOnly(){const keep=A.sticks;await findSticks();if(!A.sticks)A.sticks=keep}
+$('bAddSwing').onclick=async()=>{
+  if(!A.marker){A.mode='tapMarker';setHint('Touch the marker first.');showStage();return}
+  vid.pause();const t=vid.currentTime,cur=curSwing();
+  if(cur&&confirm(`Move Swing ${A.cur+1}'s address to this frame?\n\nOK = move it   ·   Cancel = add a new swing here`)){
+    cur.addrT=t;cur.start=t;cur.end=t;cur.saved=false;
+  }else{
+    const s=newSwing({start:t,addrT:t,end:t,angle:clubAngle(A.club),ox:A.marker.x,oy:A.marker.y,src:'preset',segEnd:A.dur});
+    A.swings.push(s);A.cur=-1;
+  }
+  A.swings.sort((a,b)=>a.addrT-b.addrT);
+  A.swings.forEach((x,i)=>x.segEnd=A.swings[i+1]?A.swings[i+1].start:A.dur);
+  const i=A.swings.findIndex(x=>x.addrT===t);await selectSwing(i<0?0:i);
+};
+$('bRemoveSwing').onclick=()=>{if(!A.swings.length)return;if(!confirm('Remove this swing from the video?'))return;A.swings.splice(A.cur,1);selectSwing(Math.max(0,A.cur-1))};
+$('bSave').onclick=()=>{
+  const s=curSwing();if(!s)return;const v=swingVals(s);
+  if(v.back==null&&v.top==null&&v.down==null&&v.follow==null){alert('Mark at least one checkpoint first — ideally “Halfway down”.');return}
+  const id=A.session+'#'+s.addrT.toFixed(2),r1=x=>x==null?null:Math.round(x*10)/10;
+  const rec={id,session:A.session,date:A.date,club:A.club,file:A.file.name,swing:A.cur+1,angle:s.angle,src:s.src,
+    back:r1(v.back),top:r1(v.top),topEst:!!(s.cps.top&&!A.sticks),topV:2,down:r1(v.down),follow:r1(v.follow),notes:s.notes,saved:Date.now()};
+  const i=DB.swings.findIndex(x=>x.id===id);if(i>=0)DB.swings[i]=rec;else DB.swings.push(rec);
+  save();s.saved=true;renderAll();
+  const nxt=A.swings.findIndex(x=>!x.saved);if(nxt>=0&&nxt!==A.cur)setTimeout(()=>selectSwing(nxt),350);
+};
+
+/* ================= History ================= */
+const H={tab:'club',days:0,club:''};
+document.querySelectorAll('#hTabs button').forEach(b=>b.onclick=()=>{H.tab=b.dataset.t;renderHistory()});
+document.querySelectorAll('#hRange button').forEach(b=>b.onclick=()=>{H.days=+b.dataset.d;renderHistory()});
+const isOtt=s=>s.down!=null&&s.down>DB.settings.tol;
+function filtered(){if(!H.days)return DB.swings.slice();const cut=isoDate(Date.now()-H.days*864e5);return DB.swings.filter(s=>s.date>=cut)}
+function sessionsOf(list){const by={};list.forEach(s=>{(by[s.session]=by[s.session]||[]).push(s)});
+  return Object.values(by).map(ss=>{ss.sort((a,b)=>a.swing-b.swing);
+    const m=k=>avg(ss.map(s=>s[k]).filter(v=>v!=null));
+    return {id:ss[0].session,date:ss[0].date,club:ss[0].club,saved:Math.min(...ss.map(s=>s.saved)),swings:ss,back:m('back'),top:m('top'),down:m('down'),follow:m('follow'),ott:ss.filter(isOtt).length}})
+   .sort((a,b)=>a.date.localeCompare(b.date)||a.saved-b.saved)}
+function renderHistory(){
+  document.querySelectorAll('#hTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.t===H.tab));
+  document.querySelectorAll('#hRange button').forEach(b=>b.classList.toggle('sel',+b.dataset.d===H.days));
+  const used=CLUBS.filter(c=>DB.swings.some(s=>s.club===c.n)).map(c=>c.n);
+  if(!used.includes(H.club)){const last=DB.swings.slice().sort((a,b)=>(b.date+b.saved).localeCompare(a.date+a.saved))[0];H.club=last?last.club:''}
+  const sel=$('hClub');
+  sel.innerHTML=(H.tab==='sess'?'<option value="">All clubs</option>':'')+used.map(n=>`<option>${esc(n)}</option>`).join('');
+  sel.value=H.tab==='sess'?(H.sessClub||''):H.club;
+  sel.classList.toggle('hidden',H.tab==='all'||!used.length);
+  sel.onchange=e=>{if(H.tab==='sess')H.sessClub=e.target.value;else H.club=e.target.value;renderHistory()};
+  const body=$('hBody');
+  if(!DB.swings.length){body.innerHTML='<div class="card muted">No saved swings yet. Analyse a video and tap “Save swing”.</div>';return}
+  if(H.tab==='club')renderByClub(body);else if(H.tab==='all')renderAllClubs(body);else renderSessions(body);
+}
+function progressText(kind,ses){
+  const pts=ses.map((s,i)=>({i,v:s[kind]})).filter(p=>p.v!=null);
+  if(pts.length<2)return pts.length?'<span class="muted">One session so far — the trend appears after your next session.</span>':'';
+  const last=pts.slice(-5),f=fit(last),a=f.a+f.b*last[0].i,b=f.a+f.b*last[last.length-1].i;
+  const ra=R(kind,a),rb=R(kind,b),unit=kind==='top'?1:1;
+  const word=Math.abs(b)<Math.abs(a)-0.5*unit?'<b class="c-on">improving</b>':Math.abs(b)>Math.abs(a)+0.5*unit?'<b class="c-steep">getting worse</b>':'<b>steady</b>';
+  const desc=r=>r.cls==='on'?r.short.toLowerCase()+' ('+r.num+')':r.short.toLowerCase()+' '+r.num;
+  return `Trend over your last ${last.length} sessions: ${desc(ra)} → ${desc(rb)} — ${word}`;
+}
+function fit(p){const n=p.length,mx=avg(p.map(q=>q.i)),my=avg(p.map(q=>q.v));let sxy=0,sxx=0;p.forEach(q=>{sxy+=(q.i-mx)*(q.v-my);sxx+=(q.i-mx)**2});const b=sxx?sxy/sxx:0;return {a:my-b*mx,b}}
+const CH=[['back','Halfway back','%','above line','below line'],['top','Top','°','across','laid off'],['down','Halfway down','%','over the top','from inside'],['follow','Halfway follow-through','%','above line','below line']];
+function renderByClub(body){
+  const ses=sessionsOf(filtered().filter(s=>s.club===H.club));
+  if(!ses.length){body.innerHTML='<div class="card muted">No swings for this club in this date range.</div>';return}
+  const L=ses[ses.length-1];
+  let sum=`<div class="card"><b>Last session</b> <span class="muted">${fmtDate(L.date)} · average of ${L.swings.length} swing${L.swings.length>1?'s':''}</span>
+    <div style="margin-top:8px">${strip(L)}</div>`;
+  if(L.back!=null&&L.down!=null){const diff=L.down-L.back,t=DB.settings.tol;
+    sum+=`<p style="margin-top:8px">${Math.abs(diff)<=t?'Same plane going back and coming down.':`Coming down <b class="${diff>0?'c-steep':'c-flat'}">${Math.abs(diff).toFixed(1)}% ${diff>0?'steeper':'flatter'}</b> than going back.`}</p>`}
+  sum+=`</div>`;
+  body.innerHTML=sum+CH.map(([k,n])=>`<div class="card"><div class="chart-h"><b>${n}</b><span class="muted">${k==='top'?'degrees off the target line (session averages)':'% of club length from the line (session averages)'}</span></div>
+    <canvas class="chart" id="ch-${k}"></canvas><div class="prog" id="pg-${k}"></div></div>`).join('')+
+    `<div class="card hidden" id="dotInfo"></div>
+     <div class="legend"><span><span class="dot" style="background:var(--steep)"></span>steep side (above / across / over the top)</span><span><span class="dot" style="background:var(--on)"></span>on plane / on line</span><span><span class="dot" style="background:var(--flat)"></span>flat side (below / laid off / from inside)</span><span><span class="dot" style="background:var(--teal)"></span>trend</span></div>`;
+  CH.forEach(([k,n,u,pos,neg])=>{drawChart($('ch-'+k),ses,k,u,pos,neg);$('pg-'+k).innerHTML=progressText(k,ses)});
+}
+function drawChart(cv,ses,kind,unit,posL,negL){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth||320,Hh=170;cv.width=W*dpr;cv.height=Hh*dpr;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);c.font='12px system-ui';
+  const tol=kind==='top'?DB.settings.tolTop:DB.settings.tol;
+  const pl=ses.map((s,i)=>({s,i})).filter(o=>o.s[kind]!=null);
+  if(!pl.length){c.fillStyle='#9db0c0';c.textAlign='center';c.fillText('No readings yet',W/2,Hh/2);cv.onclick=null;return}
+  const allV=[];pl.forEach(o=>o.s.swings.forEach(w=>{if(w[kind]!=null)allV.push(w[kind])}));
+  const mx=Math.max(tol*3,...allV.map(Math.abs))*1.5;
+  const Lm=44,Rm=10,Tm=10,Bm=24,pw=W-Lm-Rm,ph=Hh-Tm-Bm,y=v=>Tm+ph/2-v/mx*ph/2,x=j=>Lm+16+(pl.length===1?(pw-32)/2:(pw-32)*j/(pl.length-1));
+  c.fillStyle='rgba(149,229,106,.12)';c.fillRect(Lm,y(tol),pw,y(-tol)-y(tol));
+  c.strokeStyle='#2b4053';c.lineWidth=1;const tk=Math.max(tol*3,...allV.map(Math.abs)),ticks=[tk,0,-tk];
+  ticks.forEach(v=>{c.beginPath();c.moveTo(Lm,y(v));c.lineTo(W-Rm,y(v));c.stroke()});
+  c.textAlign='right';c.textBaseline='middle';
+  c.fillStyle='#ff6b5b';c.fillText('+'+Math.round(tk)+unit,Lm-5,y(tk));
+  c.fillStyle='#9db0c0';c.fillText('0',Lm-5,y(0));
+  c.fillStyle='#5cb8ff';c.fillText('−'+Math.round(tk)+unit,Lm-5,y(-tk));
+  c.textAlign='left';c.font='11px system-ui';c.fillStyle='#ff6b5b';c.fillText(posL,Lm+4,Tm+4);c.fillStyle='#5cb8ff';c.fillText(negL,Lm+4,Hh-Bm-4);c.font='12px system-ui';
+  const colOf=v=>Math.abs(v)<=tol?'#95e56a':v>0?'#ff6b5b':'#5cb8ff';
+  if(pl.length>=2){const f=fit(pl.map((o,j)=>({i:j,v:o.s[kind]})));c.strokeStyle='#3fd8a0';c.lineWidth=2;c.setLineDash([6,5]);
+    c.beginPath();c.moveTo(x(0),y(clamp(f.a,-mx,mx)));c.lineTo(x(pl.length-1),y(clamp(f.a+f.b*(pl.length-1),-mx,mx)));c.stroke();c.setLineDash([])}
+  const dots=[];
+  pl.forEach((o,j)=>{const vs=o.s.swings.filter(w=>w[kind]!=null);
+    vs.forEach((w,q)=>{c.fillStyle=colOf(w[kind]);c.globalAlpha=.5;c.beginPath();c.arc(x(j)+(q-(vs.length-1)/2)*4,y(w[kind]),3,0,Math.PI*2);c.fill()});
+    c.globalAlpha=1;const v=o.s[kind];c.fillStyle=colOf(v);c.strokeStyle='#0b1622';c.lineWidth=2;c.beginPath();c.arc(x(j),y(v),6.5,0,Math.PI*2);c.fill();c.stroke();
+    dots.push({x:x(j),y:y(v),s:o.s})});
+  c.fillStyle='#9db0c0';c.textAlign='center';c.textBaseline='top';
+  const every=Math.ceil(pl.length/Math.max(1,Math.floor(pw/64)));
+  pl.forEach((o,j)=>{if(j%every===0||j===pl.length-1)c.fillText(fmtDate(o.s.date,true),clamp(x(j),Lm+20,W-24),Hh-Bm+6)});
+  cv.onclick=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let best=null,bd=28;
+    dots.forEach(d=>{const dd=Math.hypot(d.x-px,d.y-py);if(dd<bd){bd=dd;best=d}});if(best)showDotInfo(best.s)};
+}
+function showDotInfo(S){const el=$('dotInfo');if(!el)return;el.classList.remove('hidden');
+  el.innerHTML=`<div class="sess-h"><b>${fmtDate(S.date)} · ${esc(S.club)}</b><button class="small ghost" onclick="this.parentNode.parentNode.classList.add('hidden')">✕</button></div>
+    <div class="muted" style="margin-bottom:6px">${S.swings.length} swing${S.swings.length>1?'s':''}${S.ott?` · <span class="c-steep">${S.ott} over the top</span>`:''} — session average:</div>${strip(S)}`;
+  el.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function renderAllClubs(body){
+  const list=filtered(),rows=CLUBS.map(c=>{const sw=list.filter(s=>s.club===c.n);if(!sw.length)return null;
+    const m=k=>avg(sw.map(s=>s[k]).filter(v=>v!=null));const dn=sw.filter(s=>s.down!=null).length;
+    return {club:c.n,n:sw.length,back:m('back'),top:m('top'),down:m('down'),follow:m('follow'),ott:sw.filter(isOtt).length,dn}}).filter(Boolean);
+  if(!rows.length){body.innerHTML='<div class="card muted">No swings in this date range.</div>';return}
+  body.innerHTML=`<div class="card"><b>Halfway down by club</b> <span class="muted">— average, % from the line</span><canvas id="barChart" style="width:100%;display:block;margin-top:8px"></canvas></div>`+
+    rows.map(r=>`<div class="card"><div class="sess-h"><b>${esc(r.club)}</b><span class="muted">${r.n} swing${r.n>1?'s':''}${r.dn?` · <span class="${r.ott?'c-steep':'c-on'}">${r.ott?`over the top ${r.ott} of ${r.dn}`:'never over the top'}</span>`:''}</span></div>${strip(r,true)}</div>`).join('');
+  const cv=$('barChart'),dpr=window.devicePixelRatio||1,W=cv.clientWidth||320,rh=30,Hh=rows.length*rh+26;
+  cv.style.height=Hh+'px';cv.width=W*dpr;cv.height=Hh*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.font='13px system-ui';
+  const tol=DB.settings.tol,vals=rows.map(r=>r.down).filter(v=>v!=null),mx=Math.max(tol*3,...vals.map(Math.abs))*1.15;
+  const Lm=72,Rm=52,pw=W-Lm-Rm,x=v=>Lm+pw/2+v/mx*pw/2;
+  c.fillStyle='rgba(149,229,106,.12)';c.fillRect(x(-tol),0,x(tol)-x(-tol),rows.length*rh);
+  c.strokeStyle='#9db0c0';c.beginPath();c.moveTo(x(0),0);c.lineTo(x(0),rows.length*rh);c.stroke();
+  rows.forEach((r,i)=>{const yy=i*rh;c.fillStyle='#f2f6f9';c.textAlign='right';c.textBaseline='middle';c.fillText(r.club,Lm-8,yy+rh/2);
+    if(r.down==null){c.fillStyle='#9db0c0';c.textAlign='left';c.fillText('—',x(0)+6,yy+rh/2);return}
+    c.fillStyle=Math.abs(r.down)<=tol?'#95e56a':r.down>0?'#ff6b5b':'#5cb8ff';
+    const x0=x(0),x1=x(r.down);c.fillRect(Math.min(x0,x1),yy+7,Math.max(2,Math.abs(x1-x0)),rh-14);
+    c.fillStyle='#f2f6f9';c.font='12px system-ui';c.textAlign=r.down>=0?'left':'right';c.fillText((r.down>0?'+':'')+r.down.toFixed(1)+'%',x1+(r.down>=0?5:-5),yy+rh/2);c.font='13px system-ui'});
+  c.fillStyle='#5cb8ff';c.textAlign='left';c.textBaseline='top';c.font='11px system-ui';c.fillText('← from inside',Lm,rows.length*rh+8);
+  c.fillStyle='#ff6b5b';c.textAlign='right';c.fillText('over the top →',W-12,rows.length*rh+8);
+}
+function renderSessions(body){
+  const ses=sessionsOf(filtered().filter(s=>!H.sessClub||s.club===H.sessClub)).reverse();
+  if(!ses.length){body.innerHTML='<div class="card muted">No sessions in this date range.</div>';return}
+  body.innerHTML=ses.map((S,si)=>`<div class="card"><div class="sess-h" style="cursor:pointer" data-open="${si}"><div><b>${fmtDate(S.date)}</b> · ${esc(S.club)}</div>
+      <span class="muted">${S.swings.length} swing${S.swings.length>1?'s':''}${S.ott?` · <span class="c-steep">${S.ott} OTT</span>`:''} ▾</span></div>
+      ${strip(S,true)}
+      <div class="hidden" id="sd-${si}">${S.swings.map(w=>`<div class="sw"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="muted">Swing ${w.swing}${w.topEst?' · top estimated':''}</span>
+        <button class="small ghost" data-del="${esc(w.id)}" aria-label="Delete swing">✕</button></div>${strip(w,true)}
+        ${w.notes?`<div class="muted" style="margin-top:6px">${esc(w.notes)}</div>`:''}</div>`).join('')}</div></div>`).join('');
+  body.querySelectorAll('[data-open]').forEach(h=>h.onclick=()=>$('sd-'+h.dataset.open).classList.toggle('hidden'));
+  body.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(confirm('Delete this swing?')){DB.swings=DB.swings.filter(s=>s.id!==b.dataset.del);save();renderHistory()}});
+}
+
+/* ================= Settings ================= */
+function renderSettings(){
+  $('setTol').value=DB.settings.tol;$('setTolTop').value=DB.settings.tolTop;$('setMk').value=DB.settings.markerCm;
+  $('mkSwatch').style.background=hsvCss(DB.settings.marker||YELLOW);
+  $('verLabel').textContent='On Plane version '+APP_VERSION;
+  $('clubAngles').innerHTML=CLUBS.map(c=>`<div class="settings-row"><span>${esc(c.n)}</span><span><input type="number" step="0.5" min="40" max="80" data-c="${esc(c.n)}" value="${clubAngle(c.n)}"> °</span></div>`).join('')+
+    '<div class="row" style="margin-top:8px"><button class="small" id="anReset">Reset angles to defaults</button></div>';
+  $('clubAngles').querySelectorAll('input').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(v>=40&&v<=80){DB.settings.angles[i.dataset.c]=v;save()}});
+  $('anReset').onclick=()=>{if(confirm('Reset all club angles to the defaults?')){DB.settings.angles={};save();renderSettings()}};
+}
+$('setTol').onchange=e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=20){DB.settings.tol=v;save()}};
+$('setTolTop').onchange=e=>{const v=parseFloat(e.target.value);if(v>=1&&v<=30){DB.settings.tolTop=v;save()}};
+$('setMk').onchange=e=>{const v=parseFloat(e.target.value);if(v>=3&&v<=40){DB.settings.markerCm=v;save()}};
+$('mkReset').onclick=()=>{DB.settings.marker=null;DB.settings.lastMarker=null;save();renderSettings()};
+$('bExport').onclick=()=>{const b=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='OnPlane-backup-'+isoDate(Date.now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('importIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.swings))throw 0;
+    if(!confirm(`Import ${d.swings.length} swings? Swings already on this phone are kept.`))return;
+    const ids=new Set(DB.swings.map(s=>s.id));d.swings.forEach(s=>{if(!ids.has(s.id))DB.swings.push(s)});
+    if(d.settings)DB.settings=Object.assign(DB.settings,d.settings);save();renderSettings();alert('Imported.')}
+  catch(err){alert('That file is not an On Plane backup.')}};
+$('bWipe').onclick=()=>{if(confirm('Delete ALL saved swings? This cannot be undone.')){DB.swings=[];save();alert('All swings deleted.')}};
+
+/* ================= PWA ================= */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('bInstall').classList.remove('hidden')});
+$('bInstall').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('bInstall').classList.add('hidden')};
+</script>
+</body>
+</html>
