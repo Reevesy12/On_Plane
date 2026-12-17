@@ -262,7 +262,7 @@ canvas.chart{width:100%;height:170px;display:block;margin-top:6px}
 
 <script>
 'use strict';
-const APP_VERSION='2.3';
+const APP_VERSION='2.5';
 /* ================= Data ================= */
 const CLUBS=[
  {n:'Driver',a:57,len:114},{n:'3 wood',a:58,len:109},{n:'3 hybrid',a:59,len:103},{n:'4 hybrid',a:60,len:101},
@@ -388,12 +388,14 @@ async function openVideo(file,club){
     A.refT=Math.min(1.0,A.dur*0.08);
     busy(true,'Finding the marker…',0.05);
     const found=await findMarker();
-    busy(true,'Finding the alignment sticks…',0.08);
-    await findSticks();
     if(found){await scanSwings()}
     else{busy(false);await seek(vid,A.refT);A.mode='tapMarker';setHint('Couldn\'t find the marker. Touch the marker on the floor and lift your finger.');}
   }catch(err){busy(false);alert('This video could not be opened in the browser. Try a different clip.');console.error(err);closeVideo();show('s-home');return}
   busy(false);renderAll();
+  if(A.marker)await startSticks();
+}
+async function startSticks(){
+  vid.pause();await seek(vid,A.refT);A.stkPts=[];A.stkPending=null;A.stickMsg='';A.mode='stk0';setHint(STK_STEPS[0]);renderBanners();draw();showStage();
 }
 
 async function estimateFps(){
@@ -484,13 +486,13 @@ async function findSticks(){
   A.sticks=null;
   try{
     const W=Math.min(360,A.vw),f=await grab(A.refT,W),w=f.w,h=f.h,d=f.img.data,g=toGray(f.img);
-    const k=w/A.vw,mk=A.marker?{x:A.marker.x*k,y:A.marker.y*k,r:Math.max(4,A.marker.w*k)}:null;
+    const k=w/A.vw,mk=A.marker?{x:A.marker.x*k,y:A.marker.y*k,rx:Math.max(3,A.marker.w*k*0.65),ry:Math.max(3,A.marker.h*k*0.8)}:null;
     const y0=Math.floor(h*0.3),yR=Math.floor(h*0.12),Rr=new Float32Array(w*h);
     const ws=[1,2,3,5];
     for(let y=yR;y<h;y++)for(let x=6;x<w-6;x++){const i=y*w+x,c=g[i];let best=0;
       for(const s of ws){const l=g[i-s],r=g[i+s];let v=0;if(c<l&&c<r)v=Math.min(l,r)-c;else if(c>l&&c>r)v=c-Math.max(l,r);if(v>best)best=v}
       const R_=d[i*4],G_=d[i*4+1],B_=d[i*4+2];if(R_>70&&R_>G_*1.5&&R_>B_*1.5)best+=25;
-      if(mk&&Math.hypot(x-mk.x,y-mk.y)<mk.r*2)best=0;
+      if(mk&&Math.abs(x-mk.x)<mk.rx&&Math.abs(y-mk.y)<mk.ry)best=0;   /* ignore the marker itself only */
       Rr[i]=best}
     const vals=[];for(let y=y0;y<h;y+=2)for(let x=6;x<w-6;x+=2)vals.push(Rr[y*w+x]);vals.sort((a,b)=>a-b);
     const thr=Math.max(14,vals[Math.floor(vals.length*0.95)]||0);
@@ -501,22 +503,27 @@ async function findSticks(){
       for(let t=0;t<TH.length;t++){const xb=x+(h-y)*TH[t];const bi=Math.round((xb-XB0)/2);if(bi>=0&&bi<XBN)acc[t*XBN+bi]+=v}}
     const peak=(skip)=>{let bv=0,bt=-1,bb=-1;for(let t=0;t<TH.length;t++)for(let b=0;b<XBN;b++){const v=acc[t*XBN+b];if(v<=bv)continue;
         if(skip&&Math.abs(t-skip.t)<=5&&Math.abs(b-skip.b)<=8)continue;bv=v;bt=t;bb=b}return {v:bv,t:bt,b:bb}};
-    const support=(p)=>{const tn=TH[p.t],xb=p.b*2+XB0;let hit=0,tot=0,top=h,bot=0;
-      for(let y=y0;y<h;y++){const x=Math.round(xb-(h-y)*tn);if(x<6||x>=w-6)continue;tot++;
-        if(Math.max(Rr[y*w+x],Rr[y*w+x-1],Rr[y*w+x+1])>=thr){hit++;if(y<top)top=y;if(y>bot)bot=y}}
-      return {frac:tot?hit/tot:0,top,bot,line:{x1:xb,y1:h,x2:xb-h*tn,y2:0}}};
+    const support=(p)=>{const tn=TH[p.t],xb=p.b*2+XB0,rows=[];   /* longest well-covered stretch along the line */
+      for(let y=y0;y<h;y++){const x=Math.round(xb-(h-y)*tn);if(x<6||x>=w-6)continue;
+        if(Math.max(Rr[y*w+x],Rr[y*w+x-1],Rr[y*w+x+1])>=thr)rows.push(y)}
+      let best={n:0,top:h,bot:0},cur=null;
+      for(const y of rows){if(cur&&y-cur.bot<=16){cur.bot=y;cur.n++}else{cur={top:y,bot:y,n:1}}if(cur.n>best.n)best={...cur}}
+      return {frac:best.n/Math.max(1,best.bot-best.top+1),top:best.top,bot:best.bot,line:{x1:xb,y1:h,x2:xb-h*tn,y2:0}}};
     const p1=peak(null);if(p1.t<0)return;
-    let p2=null,skipList=[p1];
-    for(let tries=0;tries<6;tries++){                     /* next strongest line that is clearly a different line */
+    const xAt=(q,y)=>(q.b*2+XB0)-(h-y)*TH[q.t];
+    const s1=support(p1),ok=sp=>sp.frac>=0.4&&(sp.bot-sp.top)>=h*0.05,y1m=(s1.top+s1.bot)/2;
+    let p2=null,s2=null,skipList=[p1];
+    for(let tries=0;tries<15;tries++){                    /* next strongest line that is a genuinely different stick */
       let bv=0,bt=-1,bb=-1;
       for(let t=0;t<TH.length;t++)for(let b=0;b<XBN;b++){const v=acc[t*XBN+b];if(v<=bv)continue;
-        if(skipList.some(s=>Math.abs(t-s.t)<=5&&Math.abs(b-s.b)<=8))continue;bv=v;bt=t;bb=b}
-      if(bt<0||bv<p1.v*0.25)break;const c={v:bv,t:bt,b:bb};skipList.push(c);
-      if(Math.abs(c.b-p1.b)*2<w*0.08)continue;
-      p2=c;break}
+        if(skipList.some(q=>Math.abs(t-q.t)<=5&&Math.abs(b-q.b)<=8))continue;bv=v;bt=t;bb=b}
+      if(bt<0||bv<p1.v*0.15)break;const c={v:bv,t:bt,b:bb};skipList.push(c);
+      const sc=support(c);if(!ok(sc))continue;
+      const ym=(sc.top+sc.bot)/2;                         /* compare where the sticks actually are, not off-screen */
+      if(Math.abs(xAt(c,ym)-xAt(p1,ym))<w*0.06||Math.abs(xAt(c,y1m)-xAt(p1,y1m))<w*0.06)continue;
+      p2=c;s2=sc;break}
     if(!p2)return;
-    const s1=support(p1),s2=support(p2);
-    if(s1.frac<0.2||s2.frac<0.2||(s1.bot-s1.top)<h*0.15||(s2.bot-s2.top)<h*0.15)return;
+    if(!ok(s1)||!ok(s2))return;
     const sc=1/k,pt=(sp,y)=>({x:(sp.line.x1+(sp.line.x2-sp.line.x1)*(h-y)/h)*sc,y:y*sc});
     const st1=makeStick(pt(s1,s1.bot),pt(s1,s1.top)),st2=makeStick(pt(s2,s2.bot),pt(s2,s2.top));
     const xb=st=>st.start.x+(A.vh-st.start.y)*st.dir.x/(Math.abs(st.dir.y)>1e-6?st.dir.y:1e-6);
@@ -528,7 +535,8 @@ function makeStick(a,b){const [st,en]=a.y>=b.y?[a,b]:[b,a];const dx=en.x-st.x,dy
   return {start:{x:st.x,y:st.y},end:{x:en.x,y:en.y},dir:{x:dx/L,y:dy/L}}}   /* start = trail end (nearest camera), end = target end */
 const stLine=st=>({x1:st.start.x,y1:st.start.y,x2:st.end.x,y2:st.end.y});
 function buildSticks(toe,target,src){
-  if(toe.dir.x*target.dir.x+toe.dir.y*target.dir.y<0.8)return {error:'The two sticks don\'t look parallel. Check you touched both ends of each stick.'};
+  /* parallel sticks converge on screen when filmed from behind, so only check both run up the screen (away from the camera) */
+  if(toe.dir.y>-0.2||target.dir.y>-0.2)return {error:'The sticks should run away from the camera, up the screen. Check you touched two points along each stick.'};
   const diag=Math.hypot(A.vw,A.vh);let vp=lineIntersect(stLine(toe),stLine(target));
   if(vp&&Math.hypot(vp.x-A.vw/2,vp.y-A.vh/2)>6*diag)vp=null;          /* near-parallel on screen: use the shared direction instead */
   if(vp){const ahead=st=>(vp.x-st.start.x)*st.dir.x+(vp.y-st.start.y)*st.dir.y;
@@ -553,6 +561,10 @@ function fitStick(a,b){ /* fit a straight line along the stick between two taps 
   const mx=avg(pts.map(q=>q.x)),my=avg(pts.map(q=>q.y));let sxx=0,sxy=0,syy=0;pts.forEach(q=>{sxx+=(q.x-mx)**2;sxy+=(q.x-mx)*(q.y-my);syy+=(q.y-my)**2});
   const th=0.5*Math.atan2(2*sxy,sxx-syy),dx=Math.cos(th),dy=Math.sin(th);
   const proj=q=>{const qx=q.x*R.k,qy=q.y*R.k,t=(qx-mx)*dx+(qy-my)*dy;return {x:(mx+dx*t)/R.k,y:(my+dy*t)/R.k}};
+  /* safeguard: if the fitted line wanders away from where you touched (e.g. pulled by floorboards or grout), keep your touches */
+  const off=q=>{const qx=q.x*R.k-mx,qy=q.y*R.k-my;return Math.abs(qx*dy-qy*dx)};
+  const tapAng=Math.atan2(by-ay,bx-ax),fitAng=Math.atan2(dy,dx);let dAng=Math.abs(tapAng-fitAng)%Math.PI;if(dAng>Math.PI/2)dAng=Math.PI-dAng;
+  if(off(a)>r*1.5||off(b)>r*1.5||dAng>4*Math.PI/180)return makeStick(a,b);
   return makeStick(proj(a),proj(b));
 }
 function alignDeg(){if(!A.sticks||!A.sticks.vp)return null;const f=0.73*Math.max(A.vw,A.vh);return Math.atan((A.sticks.vp.x-A.vw/2)/f)*180/Math.PI}
@@ -656,7 +668,8 @@ function draw(){
   const k=ov.width/A.vw,dpr=window.devicePixelRatio||1;octx.setTransform(k,0,0,k,0,0);
   const px=v=>v*dpr/k;
   /* sticks and target point */
-  if(A.sticks&&!A.mode.startsWith('stk')){const st=A.sticks,vp=st.vp;
+  const shownSt=A.mode==='stkConfirm'?A.stkPending:(A.mode.startsWith('stk')?null:A.sticks);
+  if(shownSt){const st=shownSt,vp=st.vp;
     const lab=(t,x,y)=>{octx.font=`bold ${px(12)}px system-ui`;octx.textAlign='center';octx.textBaseline='bottom';octx.lineWidth=px(3);octx.strokeStyle='rgba(0,0,0,.6)';octx.strokeText(t,x,y);octx.fillStyle='#fff';octx.fillText(t,x,y)};
     [[st.toe,'rgba(255,255,255,.85)','toe line'],[st.target,'rgba(63,216,160,.95)','target line']].forEach(([k,c,t])=>{
       octx.strokeStyle=c;octx.lineWidth=px(4);octx.setLineDash([]);octx.beginPath();octx.moveTo(k.start.x,k.start.y);octx.lineTo(k.end.x,k.end.y);octx.stroke();
@@ -702,10 +715,18 @@ function draw(){
     octx.beginPath();octx.moveTo(tp.g.x,tp.g.y);octx.lineTo(tp.c.x,tp.c.y);octx.stroke();dot(tp.c,cls,'T')}
 }
 function pctOf(s,p){const d=dirOf(s.angle);return ((p.x-s.ox)*d.nx+(p.y-s.oy)*d.ny)/clubLenPx()*100}
+function stickBar(msg,ok){
+  $('hint').textContent=ok?'Do the lines match your sticks?':msg;$('hint').style.display='block';
+  const sb=$('stepBar');sb.classList.remove('hidden');
+  sb.innerHTML=`<span style="font-size:15px">${esc(msg)}</span><span class="row" style="flex-wrap:nowrap">${ok?'<button class="small primary" id="stkOk">Looks right ✓</button>':''}<button class="small" id="stkRedo">Redo</button></span>`;
+  if(ok)$('stkOk').onclick=async()=>{A.sticks=A.stkPending;A.stkPending=null;A.mode='idle';setHint('');(A.swings||[]).forEach(x=>x.saved=false);
+    if(curSwing())await selectSwing(A.cur);else renderAll()};
+  $('stkRedo').onclick=()=>startSticks();
+}
 function setHint(t){$('hint').textContent=t;$('hint').style.display=t?'block':'none';
   const sb=$('stepBar');sb.classList.toggle('hidden',!t);
   if(t){sb.innerHTML=`<b style="font-size:15px">${esc(t)}</b><button class="small" id="stepCancel">Cancel</button>`;
-    $('stepCancel').onclick=()=>{A.mode='idle';A.stkPts=[];A.topG=null;setHint('');renderAll()}}}
+    $('stepCancel').onclick=()=>{A.mode='idle';A.stkPts=[];A.stkPending=null;A.topG=null;setHint('');renderAll()}}}
 function showStage(){$('stage').scrollIntoView({behavior:'smooth',block:'center'})}
 
 /* ================= Magnifier ================= */
@@ -732,6 +753,7 @@ const TAP_MODES=['tapMarker','stk0','stk1','stk2','stk3','cp-back','cp-down','cp
 let ptr=null;
 ov.addEventListener('pointerdown',e=>{
   if(!A.vw)return;const p=toVid(e);
+  if(A.mode==='stkConfirm')return;
   if(TAP_MODES.includes(A.mode)){ptr={mode:A.mode,p};ov.setPointerCapture(e.pointerId);showLoupe(p);return}
   if(A.mode==='adjust'){const s=curSwing();if(!s)return;pushUndo(s);ptr={mode:'adjust',p};ov.setPointerCapture(e.pointerId);aimLine(p);showLoupe(p);return}
   togglePlay();
@@ -742,12 +764,12 @@ ov.addEventListener('pointercancel',()=>{ptr=null;hideLoupe()});
 async function commitTap(mode,p){
   const s=curSwing();
   if(mode==='tapMarker'){A.mode='idle';setHint('');await tapMarker(p);return}
-  if(mode.startsWith('stk')){const i=+mode[3];A.stkPts[i]=snapPt(p);
+  if(mode.startsWith('stk')){const i=+mode[3];A.stkPts[i]={x:p.x,y:p.y};
     if(i<3){A.mode='stk'+(i+1);setHint(STK_STEPS[i+1]);draw();return}
-    const P=A.stkPts,r=buildSticks(fitStick(P[0],P[1]),fitStick(P[2],P[3]),'manual');
-    A.stkPts=[];A.mode='idle';setHint('');
-    if(r.error){A.stickMsg=r.error;renderAll();return}
-    A.sticks=r;A.stickMsg='';(A.swings||[]).forEach(x=>x.saved=false);renderAll();return}
+    const P=A.stkPts,r=buildSticks(makeStick(P[0],P[1]),makeStick(P[2],P[3]),'manual');
+    A.stkPts=[];
+    if(r.error){A.mode='stkConfirm';A.stkPending=null;stickBar(r.error,false);draw();return}
+    A.stkPending=r;A.mode='stkConfirm';stickBar('Check the lines run along your sticks and the crosshair sits where they meet.',true);draw();return}
   if(!s)return;
   if(mode==='cp-back'||mode==='cp-down'||mode==='cp-follow'){const k=mode.slice(3);s.hist=s.hist||{};['back','top','down','follow'].forEach(k=>s.hist[k]=s.hist[k]||[]);s.hist[k].push(s.cps[k]);s.cps[k]={x:p.x,y:p.y,t:vid.currentTime};s.saved=false;A.mode='idle';setHint('');renderAll();return}
   if(mode==='cp-top-g'){A.topG=p;A.mode='cp-top-c';setHint('Now touch the clubhead.');draw();return}
@@ -765,8 +787,8 @@ async function tapMarker(p){
   const m=detectMarker(hsv,col,{x:x/f.w,y:y/f.h,near:true});
   if(m){setMarker(m);if(m.col.s>=0.3&&m.col.v>=0.25){DB.settings.marker=m.col;save()}}
   else{A.marker={x:p.x,y:p.y,w:A.vw*0.04,h:A.vw*0.02};DB.settings.lastMarker={x:p.x/A.vw,y:p.y/A.vh};save()}
-  if(!A.sticks)await findSticks();
   await scanSwings();busy(false);renderAll();
+  if(!A.sticks)await startSticks();
 }
 
 /* ================= Undo ================= */
@@ -798,9 +820,8 @@ function renderBanners(){
   if(A.vw&&A.marker){
     if(A.stickMsg)b.push(`<div class="banner warn">${esc(A.stickMsg)} <button class="small" id="stkRetry" style="margin-left:6px">Try again</button></div>`);
     if(A.sticks){const ad=alignDeg();
-      b.push(`<div class="banner">Sticks ${A.sticks.src==='auto'?'found':'set'} ✓ — toe line and target line marked${A.sticks.vp?', target point shown with a crosshair':''}. Wrong? Use “Tap sticks”.</div>`);
-      if(ad!=null&&Math.abs(ad)>3)b.push(`<div class="banner warn">Phone is aimed about ${Math.abs(ad).toFixed(0)}° off the target line. Next time, turn the phone slightly to the <b>${ad>0?'right':'left'}</b>.</div>`)}
-    else b.push(`<div class="banner info">No alignment sticks found. The Top check will be an estimate. Tap “Tap sticks” below to mark them yourself.</div>`)}
+      b.push(`<div class="banner">Sticks set ✓ — toe line and target line marked${A.sticks.vp?', target point shown with a crosshair':''}. To redo them, use “Tap sticks”.</div>`)}
+    else if(!A.mode.startsWith('stk'))b.push(`<div class="banner info">Sticks not set yet. Use “Tap sticks” below — without them the Top check is only an estimate.</div>`)}
   $('setupBanners').innerHTML=b.join('');
   if($('stkRetry'))$('stkRetry').onclick=()=>$('bTapSticks').onclick();
   if($('ccSel'))$('ccSel').onchange=e=>{A.club=e.target.value;$('aClub').textContent=A.club;A.swings.forEach(s=>{s.saved=false;if(s.src==='preset')s.angle=clubAngle(A.club)});renderAll()};
@@ -865,8 +886,7 @@ $('bSaveAngle').onclick=()=>{const s=curSwing();if(!s)return;DB.settings.angles[
 $('bTapMarker').onclick=async()=>{vid.pause();await seek(vid,A.refT);A.mode='tapMarker';setHint('Touch the marker on the floor. Your swings will be re-scanned.');showStage()};
 const STK_STEPS=['Step 1 of 4: toe-line stick — touch one end','Step 2 of 4: toe-line stick — touch the other end',
   'Step 3 of 4: target-line stick — touch one end','Step 4 of 4: target-line stick — touch the other end'];
-$('bTapSticks').onclick=async()=>{vid.pause();await seek(vid,A.refT);if(!A.rid)await findSticksRidgeOnly();A.stkPts=[];A.stickMsg='';A.mode='stk0';setHint(STK_STEPS[0]);draw();showStage()};
-async function findSticksRidgeOnly(){const keep=A.sticks;await findSticks();if(!A.sticks)A.sticks=keep}
+$('bTapSticks').onclick=()=>startSticks();
 $('bAddSwing').onclick=async()=>{
   if(!A.marker){A.mode='tapMarker';setHint('Touch the marker first.');showStage();return}
   vid.pause();const t=vid.currentTime,cur=curSwing();
